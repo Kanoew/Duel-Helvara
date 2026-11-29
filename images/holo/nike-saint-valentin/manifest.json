@@ -10,7 +10,7 @@
     },
     {
       "src": "layer1.webp",
-      "amp": 0.0035,
+      "amp": 0.0045,
       "foils": [
         {
           "type": "prism",
@@ -24,34 +24,19 @@
     },
     {
       "src": "layer2.webp",
-      "amp": 0.006,
-      "foils": [
-        {
-          "type": "gold",
-          "mask": "foil2-0.webp"
-        }
-      ]
-    },
-    {
-      "src": "layer3.webp",
-      "amp": 0.011,
-      "foils": [
-        {
-          "type": "gold",
-          "mask": "foil3-0.webp"
-        }
-      ]
+      "amp": 0.011
     }
   ],
-  "backAfter": 2,
+  "backAfter": 1,
   "fx": {
     "back": {
-      "sparks": 50
+      "sparks": 30
     },
     "front": {
-      "sparks": 26,
-      "petals": 14,
-      "hearts": 6
-    }
+      "petals": 18,
+      "sparks": 20,
+      "hearts": 4
+    },
+    "storm": false
   }
 }
