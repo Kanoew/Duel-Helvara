@@ -301,7 +301,7 @@ const CARDS = {
   uloshoya:     {name:"Oshun X Oya", cost:6, pow:4, fac:"desir", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Oshun et Oya dans le deck.", img:"images/uloshoya.webp?v=2"},
   ulhadper:     {name:"Hadès X Perséphone", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Hadès et Perséphone dans le deck.", img:"images/ulhadper.webp"},
   reflet:  {name:"Reflet", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par le Lac Ouchy.", img:"", token:true},
-  illusion:{name:"Illusion", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Kitsune.", img:"", token:true},
+  illusion:{name:"Illusion", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Kitsune.", img:"images/illusion.webp", token:true},
   lanterne:{name:"Lanterne", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par Dame Joanna.", img:"images/lanterne.webp?v=7", token:true},
   cendreux:{name:"Cendreux", cost:0, pow:2, fac:"primordial", r:"T", fx:"Jeton laissé par la Mère de Cendre.", img:"images/cendreux.webp", token:true},
   refaph:  {name:"Reflet d'Aphrodite", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Aphrodite.", img:"images/refaph.webp?v=7", token:true},
