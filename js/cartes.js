@@ -300,7 +300,7 @@ const CARDS = {
   ulcircal:     {name:"Circé X Calypso", cost:6, pow:4, fac:"desir", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Circé et Calypso dans le deck.", img:"images/ulcircal.webp?v=2"},
   uloshoya:     {name:"Oshun X Oya", cost:6, pow:4, fac:"desir", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Oshun et Oya dans le deck.", img:"images/uloshoya.webp?v=2"},
   ulhadper:     {name:"Hadès X Perséphone", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Hadès et Perséphone dans le deck.", img:"images/ulhadper.webp"},
-  reflet:  {name:"Reflet", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par le Lac Ouchy.", img:"", token:true},
+  reflet:  {name:"Reflet", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par le Lac Ouchy.", img:"images/reflet.webp", token:true},
   illusion:{name:"Illusion", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Kitsune.", img:"images/illusion.webp", token:true},
   lanterne:{name:"Lanterne", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par Dame Joanna.", img:"images/lanterne.webp?v=7", token:true},
   cendreux:{name:"Cendreux", cost:0, pow:2, fac:"primordial", r:"T", fx:"Jeton laissé par la Mère de Cendre.", img:"images/cendreux.webp", token:true},
@@ -314,7 +314,7 @@ const CARDS = {
   arme:    {name:"Arme d'Héphaïstos", cost:1, pow:2, fac:"jugement", r:"T", fx:"Jeton forgé dans ta main par Héphaïstos.", img:"images/arme.webp", token:true},
   oeuf_maudit:{name:"Œuf maudit", cost:0, pow:0, fac:"primordial", r:"T", fx:"Continu : tes autres cartes ici ont −1 de puissance.", img:"images/oeuf_maudit.webp", token:true},
   clone_wukong:{name:"Clone de Sun Wukong", cost:0, pow:0, fac:"desir", r:"T", fx:"Jeton laissé par Sun Wukong. Disparaît à la fin du tour suivant.", img:"images/clone_wukong.webp", token:true},
-  revenant:{name:"Revenant", cost:0, pow:0, fac:"jugement", r:"T", fx:"Jeton laissé par Osiris chez l'adversaire.", img:"", token:true},
+  revenant:{name:"Revenant", cost:0, pow:0, fac:"jugement", r:"T", fx:"Jeton laissé par Osiris chez l'adversaire.", img:"images/revenant.webp", token:true},
   pourceau:{name:"Pourceau", cost:0, pow:1, fac:"desir", r:"T", fx:"Une carte changée en Pourceau par Circé.", img:"images/pourceau.webp", token:true}
 };
 const locPool=()=>Object.keys(LOCS).filter(k=>!LOCS[k].rel||today()>=LOCS[k].rel); /* lieux sortis */
