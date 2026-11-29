@@ -11,7 +11,7 @@
     },
     {
       "src": "layer1.webp",
-      "amp": 0.0035,
+      "amp": 0.0045,
       "foils": [
         {
           "type": "prism",
@@ -37,11 +37,11 @@
   "backAfter": 1,
   "fx": {
     "back": {
-      "sparks": 70,
+      "sparks": 50,
       "rain": 90
     },
     "front": {
-      "sparks": 36,
+      "sparks": 30,
       "rain": 38
     },
     "storm": true

@@ -1,0 +1,33 @@
+{
+  "aspect": [
+    1060,
+    1580
+  ],
+  "layers": [
+    {
+      "src": "layer0.webp",
+      "amp": -0.003
+    },
+    {
+      "src": "layer1.webp",
+      "amp": 0.011,
+      "foils": [
+        {
+          "type": "volt",
+          "mask": "foil1-0.webp"
+        }
+      ]
+    }
+  ],
+  "backAfter": 0,
+  "fx": {
+    "back": {
+      "stars": 80
+    },
+    "front": {
+      "stars": 24,
+      "volt": 12
+    },
+    "storm": false
+  }
+}
