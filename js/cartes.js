@@ -303,7 +303,7 @@ const CARDS = {
   reflet:  {name:"Reflet", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par le Lac Ouchy.", img:"", token:true},
   illusion:{name:"Illusion", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Kitsune.", img:"", token:true},
   lanterne:{name:"Lanterne", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par Dame Joanna.", img:"images/lanterne.webp?v=7", token:true},
-  cendreux:{name:"Cendreux", cost:0, pow:2, fac:"primordial", r:"T", fx:"Jeton laissé par la Mère de Cendre.", img:"", token:true},
+  cendreux:{name:"Cendreux", cost:0, pow:2, fac:"primordial", r:"T", fx:"Jeton laissé par la Mère de Cendre.", img:"images/cendreux.webp", token:true},
   refaph:  {name:"Reflet d'Aphrodite", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Aphrodite.", img:"images/refaph.webp?v=7", token:true},
   mjolnir: {name:"Mjölnir", cost:0, pow:2, fac:"primordial", r:"T", fx:"Jeton lancé par Thor. S'il est détruit, Thor gagne +2 de puissance.", img:"images/mjolnir.webp", token:true},
   ombre:   {name:"Ombre de Scáthach", cost:0, pow:-3, fac:"jugement", r:"T", fx:"Jeton laissé par Scáthach chez l'adversaire.", img:"images/ombre.webp", token:true},
