@@ -313,7 +313,7 @@ const CARDS = {
   fleche:  {name:"Flèche d'Apollon", cost:0, pow:1, fac:"jugement", r:"T", fx:"Jeton ajouté à ta main par Apollon.", img:"images/fleche.webp", token:true},
   arme:    {name:"Arme d'Héphaïstos", cost:1, pow:2, fac:"jugement", r:"T", fx:"Jeton forgé dans ta main par Héphaïstos.", img:"images/arme.webp", token:true},
   oeuf_maudit:{name:"Œuf maudit", cost:0, pow:0, fac:"primordial", r:"T", fx:"Continu : tes autres cartes ici ont −1 de puissance.", img:"images/oeuf_maudit.webp", token:true},
-  clone_wukong:{name:"Clone de Sun Wukong", cost:0, pow:0, fac:"desir", r:"T", fx:"Jeton laissé par Sun Wukong. Disparaît à la fin du tour suivant.", img:"", token:true},
+  clone_wukong:{name:"Clone de Sun Wukong", cost:0, pow:0, fac:"desir", r:"T", fx:"Jeton laissé par Sun Wukong. Disparaît à la fin du tour suivant.", img:"images/clone_wukong.webp", token:true},
   revenant:{name:"Revenant", cost:0, pow:0, fac:"jugement", r:"T", fx:"Jeton laissé par Osiris chez l'adversaire.", img:"", token:true},
   pourceau:{name:"Pourceau", cost:0, pow:1, fac:"desir", r:"T", fx:"Une carte changée en Pourceau par Circé.", img:"images/pourceau.webp", token:true}
 };
