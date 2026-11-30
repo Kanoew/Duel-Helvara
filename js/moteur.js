@@ -273,7 +273,7 @@ function startTurn(){
 const locIs=(li,key)=>S.locs[li].rev && !S.locs[li].stopped && S.locs[li].id===key;
 const cap=li=>(locIs(li,"ruelle")?2:4);
 const capOf=(s,li)=>Math.max(0,cap(li)-((S.cond&&S.cond[s][li])||0));
-const muted=(s,li)=>!!(S.mute&&S.mute.some(m=>m.s===s&&m.li===li&&m.t===S.turn));
+const muted=(s,li,id)=>!!(S.mute&&S.mute.some(m=>m.s===s&&m.li===li&&m.t===S.turn&&(m.max==null||(id&&CARDS[id].cost<=m.max))));   /* Sans-Voix : plus rien ici ; Sedna : plus rien de coût 3 ou moins (m.max) */
 const nemInv=li=>(["p","e"].reduce((n,s)=>n+S.board[s][li].filter(o=>live(o)&&eid(o)==="nemesis").length,0))%2===1;
 /* Charme : celui de Qetesh dure jusqu'à la fin ; celui d'Hédoné (charmBy) cesse dès qu'elle quitte le jeu ou perd ses effets */
 const charmOf=c=>c.charm&&(!c.charmBy||captorLive(c.charmBy))?c.charm:null;
@@ -301,7 +301,7 @@ const eid=c=>c.cp||c.id;
 const onSide=(s,id)=>S.board[s].some(col=>col.some(c=>c.rev&&eid(c)===id));
 const inPlay=id=>["p","e"].some(s=>S.board[s].some(col=>col.some(c=>c.rev&&eid(c)===id)));
 const hasHere=(s,li,id)=>S.board[s][li].some(c=>live(c)&&eid(c)===id);
-const shielded=(s,li)=>hasHere(s,li,"eir")||hasHere(s,li,"ulcal");               /* Eir : ni détruites ni affaiblies */
+const shielded=(s,li)=>hasHere(s,li,"eir")||hasHere(s,li,"ulcal")||hasHere(s,li,"ulbaldfrigg");               /* Eir : ni détruites ni affaiblies */
 const untargetable=(by,s,c)=>by!==s && eid(c)==="uzume" && !c.neg; /* Uzume : aucun effet adverse ne la vise, il passe à la cible suivante (Ananké : voir `fated`, seulement destruction et déplacement) */
 /* Vesta : ta prochaine carte Jugement coûte 1 de moins (une seule carte : la première carte Jugement de coût 1 ou plus posée dans l'ordre,
    pour que la réduction ne se perde pas sur une carte à 0 comme Mā‘at ou la Flèche d'Apollon ; minimum 0) */
@@ -318,7 +318,7 @@ const banned=c=>eid(c)==="reflet_noir"||((eid(c)==="nemesis"||eid(c)==="cronos"|
 const slotsUsed=(s,li)=>S.board[s][li].filter(x=>eid(x)!=="plume").length;
 function canStage(c,li){
   if(S&&S.tut&&!tutFree()){ if(!tutReq().some(([id,l])=>id===c.id&&l===li&&!S.staged.some(x=>eid(x.c)===id))) return false; }
-  if(!c||S.locs[li].locked||muted("p",li)) return false;
+  if(!c||S.locs[li].locked||muted("p",li,c.id)) return false;
   if(banned(c)) return false;
   if(themisOn(li)&&stagedAt(li)-(S.swimP&&S.swimP.li===li?1:0)>=1) return false;
   if(eid(c)==="herakles"){ if(slotsUsed("e",li)>=capOf("e",li)) return false; }   /* Héraklès : seulement là où l'adversaire a de la place (il passe de son côté) */
@@ -368,14 +368,22 @@ function cardPow(s,li,c){
   for(const o of S.board[s][li]) if(o!==c && live(o) && eid(o)==="mouche") p-=1;
   for(const o of S.board[s][li]) if(o!==c && live(o) && eid(o)==="ulcal") p+=2;
   for(const o of S.board[s][li]) if(o!==c && live(o) && eid(o)==="ishara") p+=1;
+  if(d.fac==="helvara"&&!d.token) for(const o of S.board[s][li]) if(o!==c && live(o) && eid(o)==="reine_sevelin") p+=1;   /* La Reine de Sévelin : tes autres cartes Helvara ici */
+  if(d.token) for(const col of S.board[s]) if(col.some(o=>live(o)&&eid(o)==="mago")){ p+=1; break; }   /* Mago : tes jetons +1, dans les 3 lieux */
+  if(d.cost>=4&&!d.token&&S.board[s][li].some(o=>o!==c&&live(o)&&eid(o)==="yemanja")) p+=1;   /* Yemanja : tes cartes de coût 4 ou plus ici */
+  if(!shielded(s,li)&&!sunlit(s)&&!noWeak(c)&&!baldurSafe(s,c)) for(let i=0;i<3;i++) if(Math.abs(i-li)===1) for(const o of S.board[opp(s)][i]) if(live(o)&&eid(o)==="jormungandr"&&o.arr!=null&&S.turn>=o.arr+2) p-=1;   /* Jörmungandr : −1 aux cartes adverses des lieux voisins tant que son Ère est active */
   if(d.fac==="helvara") for(let i=0;i<3;i++) for(const o of S.board[s][i]) if(o!==c && live(o) && eid(o)==="doyenne") p+=1;
   for(const o of S.board[opp(s)][li]) if(live(o) && eid(o)==="meute") p+=2;   /* La Meute du M2 : les cartes adverses ici ont +2 */
   if(d.cost===3&&!d.token) for(let i=0;i<3;i++) for(const o of S.board[s][i]) if(o!==c && live(o) && eid(o)==="musicien") p+=2;   /* Le Musicien : tes autres cartes de coût d'origine 3 (une copie d'Anahita compte aussi, des deux côtés : seule la carte elle-même est exclue) */
   if(!c.neg){
-    if(eid(c)==="gaia") for(let i=0;i<3;i++) if(i!==li&&slotsUsed(s,i)>=capOf(s,i)) p+=2;   /* Gaïa : +2 par autre lieu où ton côté est plein */
+    if(eid(c)==="gaia"||eid(c)==="ultyphgaia") for(let i=0;i<3;i++) if(i!==li&&slotsUsed(s,i)>=capOf(s,i)) p+=2;   /* Gaïa : +2 par autre lieu où ton côté est plein */
     if(d.kw==="ere" && c.arr!=null && S.turn>=c.arr+2) p+=2;   /* Ère : +2 une fois en jeu depuis 2 tours (arrivée au tour 4 : active au tour 6) */
     if(d.kw==="lien") for(const o of S.board[s][li]) if(o!==c && live(o) && CARDS[o.id].fac==="helvara") p+=1;   /* Lien : +1 par autre carte Helvara à toi ici (4 cartes par lieu : +3 au plus) */
     if(eid(c)==="costumes" && inPlay("thot")) p+=4;
+    if(eid(c)==="sif" && onSide(s,"thor")) p+=2;
+    if(d.kw==="ere") for(let i=0;i<3;i++) for(const o of S.board[s][i]) if(o!==c&&live(o)&&eid(o)==="danu") p+=1;   /* Danu : tes autres cartes avec Ère */
+    if(eid(c)==="effigie"){ let b=0; for(const o of S.board[s][li]) if(o!==c&&o.rev&&eid(o)!=="effigie") b+=Math.max(0,o.pow-CARDS[o.id].pow); p+=Math.min(8,b); }   /* L'Effigie : la somme des bonus de tes autres cartes ici */
+    if(eid(c)==="ulsomnambule"){ let n=0; for(const col of S.board[s]) for(const o of col) if(o!==c&&o.rev&&CARDS[o.id].fac==="helvara"&&!CARDS[o.id].token) n++; p+=Math.min(5,n); }
     if(eid(c)==="freyr" && hasHere(s,li,"freya")) p+=2;
     if(eid(c)==="tsukuyomi" && S.board[s][li].some(x=>x!==c&&x.rev&&CARDS[x.id].fac==="jugement")) p+=2;
     if(eid(c)==="freya" && hasHere(s,li,"freyr")) p+=4;
@@ -433,7 +441,7 @@ function leader(li){
   if(mp&&!me) return "p"; if(me&&!mp) return "e"; return null;
 }
 const who=s=>s==="p"?P.name:(S&&S.mp?S.mp.oppNick:"L'adversaire");
-const sunlit=s=>S.board[s].some(col=>col.some(x=>live(x)&&eid(x)==="amaterasu"));
+const sunlit=s=>S.board[s].some(col=>col.some(x=>live(x)&&(eid(x)==="amaterasu"||eid(x)==="ulsusama")));
 /* Défausse et cimetière : on garde les cartes (Hel, Hadès, Loviatar, le Tombeau). Les jetons et les Échos disparaissent. */
 const piles=()=>{ S.discardPile=S.discardPile||{p:[],e:[]}; S.graveyard=S.graveyard||{p:[],e:[]}; };
 const real=c=>!CARDS[c.id].token&&!c.echo;
@@ -490,8 +498,9 @@ const baldurSafe=(s,c)=>eid(c)==="baldur"&&!c.neg&&!(SRC&&(SRC.s===s||SRC.cost<=
 const fated=c=>(isAnk(c)||c.fate)&&!c.neg;   /* Fatalité : Ananké, et Fenrir quand une carte alliée a été détruite avant lui (c.fate) */
 /* Pêche d'immortalité (Xi Wangmu) : ne peut pas être détruite */
 const deathless=c=>(eid(c)==="peche_immortalite"||(eid(c)==="change"&&c.moon))&&!c.neg;   /* Chang'e : après son premier déplacement */
-const noWeak=c=>((eid(c)==="ecorche"||eid(c)==="jordan")&&!c.neg)||c.noweak||c.ward; /* l'Écorché, Jordan, le Tatoueur, Hel X Baldur */
+const noWeak=c=>((eid(c)==="ecorche"||eid(c)==="jordan"||eid(c)==="penitente")&&!c.neg)||c.noweak||c.ward; /* l'Écorché, Jordan, le Tatoueur, Hel X Baldur */
 function weaken(s,li,c,n,bonusOnly){ if(shielded(s,li)||sunlit(s)||noWeak(c)||baldurSafe(s,c)) return false;
+  if(CARDS[c.id].cost>=4&&!CARDS[c.id].token&&S.board[s][li].some(x=>x!==c&&live(x)&&eid(x)==="yemanja")) return false;   /* Yemanja : tes cartes de coût 4 ou plus ici ne peuvent pas être affaiblies */
   /* La Couturière de la Cité : une fois par tour, elle empêche le premier affaiblissement subi par l'une de tes cartes ici */
   const co=S.board[s][li].find(x=>live(x)&&eid(x)==="couturiere"&&x.coutT!==S.turn);
   if(co&&S.board[s][li].includes(c)){ co.coutT=S.turn; log(`La Couturière protège ${nm(c)} (${who(s)})`); sfx("buff"); return false; }
@@ -513,6 +522,7 @@ function kamaBack(s,c){ if(eid(c)!=="kama"||!live(c)||S.hand[s].length>=7) retur
   S.hand[s].push(c); log(`Kama est détruit et revient dans la main (${who(s)})`); return true; }
 /* Quand une de tes cartes (hors jetons) est détruite : tes Kama gagnent +2 ; Belobog, s'il est dans ta main, entre gratuitement à sa place (une fois par tour) */
 function destroyedHook(s,li,c){ if(!real(c)) return;
+  if(eid(c)==="dumuzi"&&!c.neg&&S.turn<6){ S.bonus[s]+=1; log(`Dumuzi détruit : +1 d'énergie au tour suivant (${who(s)})`); }
   (S.lostT=S.lostT||{p:0,e:0})[s]=S.turn;   /* Fenrir : une carte alliée a été détruite ce tour-ci */
   for(const k of S.board[s][li]) if(k!==c&&live(k)&&eid(k)==="voyante_barbare"&&(k.bar||0)<2){ k.bar=(k.bar||0)+1; draw(s); log(`La Barmaid aux Squelettes · ${who(s)} pioche 1 carte`); sfx("buff"); }   /* deux déclenchements au maximum */
   for(let i=0;i<3;i++) for(const k of S.board[s][i]) if(k!==c&&live(k)&&eid(k)==="kama"){ k.pow+=2; (k.mods=k.mods||[]).push({v:2,src:"Kama"}); log(`Kama · +2 (${who(s)})`); sfx("buff"); }
@@ -527,6 +537,7 @@ const entomb=(s,li,c)=>{
     if(S.board[o][li].length<capOf(o,li)){ const k=mk("revenant"); k.pow=-Math.max(0,lastPow); k.rev=true; k.fresh=true; S.board[o][li].push(k); log(`Osiris · un Revenant à ${k.pow} apparaît chez ${who(o)}`); sfx("void"); } } }
   const lost=c.abs&&c.abs.length?c.abs:null; if(lost) c.abs=[];
   if(!styxReturn(s,li,c)&&!kamaBack(s,c)){ bury(s,c);
+    if(real(c)&&[s,opp(s)].some(sd=>S.board[sd][li].some(x=>live(x)&&eid(x)==="yama"))){ const k=S.graveyard[s].lastIndexOf(c.id); if(k>=0) S.graveyard[s].splice(k,1); }   /* Yama : les cartes détruites ici ne peuvent pas être ressuscitées */
     /* Bari Gongju : tes cartes détruites ici comptent aussi comme défaussées (Marduk revient en main, le Reflet Noir entre en jeu…) */
     if(real(c)&&S.board[s][li].some(x=>live(x)&&eid(x)==="bari_gongju")){ log(`Bari Gongju · ${nm(c)} compte aussi comme défaussée (${who(s)})`);
       if(c.id==="marduk"){ const k=S.graveyard[s].lastIndexOf("marduk"); if(k>=0) S.graveyard[s].splice(k,1); }
@@ -600,7 +611,7 @@ function reveal(s,li,c){
     log(`La Source · Révélation de ${nm(c)} rejouée (${who(s)})`); replayFx(s,li,c); }
 }
 /* Aphrodite (de base) et Aphrodite X Yarden rejouent des Révélations et ne comptent pas pour Nike ; les variantes (Étoile de Noël, Coupe de Minuit) sont des cartes comme les autres pour Nike (22 octobre, Jordan) */
-const isAph=c=>eid(c)==="aphrodite"||eid(c)==="ulaph";
+const isAph=c=>eid(c)==="aphrodite"||eid(c)==="ulaph"||eid(c)==="ulaphares";
 /* Rejouer la Révélation d'une carte déjà posée (Aphrodite) : ni Brigid, ni effets de lieu à la pose */
 const replayable=x=>x.rev&&!x.neg&&!CARDS[x.id].token&&charOf(x.id)!=="aphrodite"&&eid(x)!=="ulaph";
 function replayFx(s,li,x){ const prev=SRC; SRC={s,cost:CARDS[x.id].cost}; try{ revealFx(s,li,x,{replay:true}); } finally { SRC=prev; } }
@@ -879,6 +890,70 @@ function revealFx(s,li,c,opts={}){
     case "ulqetjor_v": { const t=strongest(targets.filter(x=>pw(o,li,x)<=5&&!charmOf(x)),o,li); if(t){ t.charm=s; delete t.charmBy; note=`charme ${nm(t)}`; snd="void"; } break; }
     case "ulnikejor_v": { const pl=(S.turnPlays&&S.turnPlays[s])||[], ix=pl.indexOf(c), k=ix<0?0:pl.slice(0,ix).filter(x=>!isAph(x)).length; if(k) buffSelf(2*k);
       const t=strongest(targets,o,li); if(t&&weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Nike"}); note=(note?note+", ":"")+`−2 à ${nm(t)}`; snd="debuff"; } break; }
+    /* ===== Lot d'avril à juillet 2027 ===== */
+    case "tatoueuse_flon": { let n=0; for(const x of mates) if(CARDS[x.id].fac==="helvara"&&!CARDS[x.id].token){ x.pow+=1; (x.mods=x.mods||[]).push({v:1,src:"La Tatoueuse"}); n++; } if(n){ note=`+1 à ${n} carte${n>1?"s":""}`; snd="buff"; } break; }
+    case "emiri": { const b=Math.max(0,...mates.filter(x=>CARDS[x.id].fac==="helvara"&&!CARDS[x.id].token).map(x=>CARDS[x.id].pow)), v=Math.min(5,b); if(v>c.pow) buffSelf(v-c.pow); break; }
+    case "artiste": { if(S.board[s][li].length>=capOf(s,li)) break; const m=mates.filter(x=>x.rev), v=Math.max(0,Math.min(4,m.length?Math.min(...m.map(x=>pw(s,li,x))):2)); const t=mk("reflet"); t.pow=v; t.rev=true; t.fresh=true; S.board[s][li].push(t); note="1 Reflet"; break; }
+    case "penitente": { const low=S.hand[s].length?Math.min(...S.hand[s].map(x=>CARDS[x.id].pow)):null; const t=low==null?null:gPick(S.hand[s].filter(x=>CARDS[x.id].pow===low)); if(t){ discard(s,t); note=`défausse ${nm(t)}`; snd="void"; } break; }
+    case "possedee": { const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[s][i]) if(x.rev&&!fated(x)) pool.push([i,x,pw(s,i,x)]);
+      if(!pool.length) break; const mn=Math.min(...pool.map(q=>q[2])), [i,t,v]=gPick(pool.filter(q=>q[2]===mn)); if(destroy(s,i,t)){ if(v>0) buffSelf(v); note=`détruit ${nm(t)}${v>0?`, +${v}`:""}`; snd="destroy"; } break; }
+    case "rhea": case "sif": S.disc[s]=Math.max(S.disc[s],1); note="prochaine carte −1"; break;
+    case "ulprombia": { const stolen=S.bonus[o]||0; if(stolen>0){ S.bonus[o]=0; if(S.biaBlock) S.biaBlock[o]=true; S.bonus[s]+=Math.min(stolen,Math.max(0,10-(S.turn+1)-S.bonus[s])); note="vole l'énergie conservée adverse"; snd="debuff"; }
+      else { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Prométhée X Bia"}); note=`−2 à ${nm(t)}`; snd="debuff"; } } break; }
+    case "ulprompan": { const k=(S.unspent&&S.unspent[s])||0; if(k){ S.unspent[s]=0; buffSelf(2*k); note=`dépense ${k} énergie, +${2*k}`; if(k>=3){ draw(s); note+=", pioche 1 carte"; } } break; }
+    case "ulnikebia": { const res=(S.bonus[o]||0)>0||((S.unspent&&S.unspent[o])>0&&S.board[o].some(col=>col.some(x=>live(x)&&eid(x)==="promethee")));
+      if(res){ S.bonus[o]=0; if(S.biaBlock) S.biaBlock[o]=true; note="l'adversaire perd son énergie conservée"; snd="debuff"; }
+      const t=strongest(targets,o,li); if(t&&weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Nike X Bia"}); note=(note?note+", ":"")+`−2 à ${nm(t)}`; snd="debuff"; }
+      { const pl=(S.turnPlays&&S.turnPlays[s])||[], ix=pl.indexOf(c), k=ix<0?0:pl.slice(0,ix).filter(x=>!isAph(x)).length; if(k) buffSelf(2*k); } break; }
+    case "ulmaatset": { let n=0; for(const t of gShuffle(targets.filter(x=>!fated(x))).slice(0,2)){ const sp=[0,1,2].filter(i=>i!==li&&S.board[o][i].length<capOf(o,i)); if(!sp.length) continue; const i=gPick(sp); S.board[o][li]=S.board[o][li].filter(x=>x!==t); S.board[o][i].push(t); flonHook(i,t); n++; if(weaken(o,i,t,1)) (t.mods=t.mods||[]).push({v:-1,src:"Mā‘at X Set"}); }
+      let m=0; for(const x of mates){ x.pow+=2; (x.mods=x.mods||[]).push({v:2,src:"Mā‘at X Set"}); m++; } if(n||m){ note=(n?`disperse ${n} carte${n>1?"s":""}`:"")+(n&&m?", ":"")+(m?`+2 à ${m} carte${m>1?"s":""}`:""); snd="debuff"; } break; }
+    case "ulaphares": { let n=0; for(const x of targets) if(weaken(o,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Aphrodite X Arès"}); n++; }
+      if(n) buffSelf(n);
+      const L=S.lastRev&&S.lastRev[s]; if(L&&L!==c&&replayable(L)){ const at=[0,1,2].find(i=>S.board[s][i].includes(L)); if(at!=null){ replayFx(s,at,L); note=(note?note+", ":"")+`rejoue ${nm(L)}`; } } snd="void"; break; }
+    case "ulposathe": { let n=0; for(const t of targets.filter(x=>CARDS[x.id].cost<=3&&!fated(x))){ S.board[o][li]=S.board[o][li].filter(x=>x!==t); if(!real(t)) continue; n++;
+        if(S.hand[o].length<7) S.hand[o].push(mk(t.id)); else { S.discarded=(S.discarded||0)+1; S.discardPile[o].push(t.id); } }
+      draw(s); S.disc[s]=Math.max(S.disc[s],2); note=(n?`le reflux emporte ${n} carte${n>1?"s":""}, `:"")+"pioche 1 carte, prochaine carte −2"; snd="debuff"; break; }
+    case "ularesathe": { const t=strongest(targets,o,li); if(!t) break; if(pw(o,li,t)<pw(s,li,c)){ if(destroy(o,li,t)){ note=`détruit ${nm(t)}`; snd="destroy"; } } else if(weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Arès X Athéna"}); draw(s); note=`−2 à ${nm(t)}, pioche 1 carte`; snd="debuff"; } break; }
+    case "ulheradio": { const a=S.hand.p.length?gPick(S.hand.p):null, b=S.hand.e.length?gPick(S.hand.e):null; if(a) discard("p",a); if(b) discard("e",b);
+      const t=strongest(targets,o,li); if(t&&pw(o,li,t)>pw(s,li,c)){ const h=Math.ceil(Math.max(0,pw(o,li,t))/2); if(weaken(o,li,t,h)){ (t.mods=t.mods||[]).push({v:-h,src:"Héra X Dionysos"}); note=`−${h} à ${nm(t)}`; snd="debuff"; } } break; }
+    case "ulinaere": { for(const side of [s,o]) for(const x of S.board[side][li]) if(x.rev){ const base=CARDS[x.id].pow; if(base<x.pow&&shielded(side,li)) continue; x.pow=base; x.malus=0; }
+      const vs=forest(li)?[]:foes.filter(x=>!fated(x)&&!deathless(x)&&pw(o,li,x)<=3); if(vs.length){ S.board[o][li]=S.board[o][li].filter(x=>!vs.includes(x)); S.destroyed+=vs.length; vs.forEach(x=>{ entomb(o,li,x); danteHook(li); }); if(o==="e") S.killE=(S.killE||0)+vs.length; note=`détruit ${vs.length} carte${vs.length>1?"s":""}`; } else note="tout revient à la base"; snd="destroy"; break; }
+    case "ulbaldere": { c.ward=true; const vs=forest(li)?[]:foes.filter(x=>!fated(x)&&!deathless(x)&&pw(o,li,x)<=3); if(vs.length){ S.board[o][li]=S.board[o][li].filter(x=>!vs.includes(x)); S.destroyed+=vs.length; vs.forEach(x=>{ entomb(o,li,x); danteHook(li); }); if(o==="e") S.killE=(S.killE||0)+vs.length; note=`détruit ${vs.length} carte${vs.length>1?"s":""}`; snd="destroy"; } break; }
+    case "ulbaldfrigg": { if(S.locs[li].locked||S.board[o][li].length>=capOf(o,li)) break; const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[o][i]) if(x.rev&&!untargetable(s,o,x)&&!fated(x)&&!charmOf(x)) pool.push([i,x,pw(o,i,x)]);
+      if(!pool.length) break; const mx=Math.max(...pool.map(q=>q[2])), [i,t]=gPick(pool.filter(q=>q[2]===mx));
+      S.board[o][i]=S.board[o][i].filter(x=>x!==t); S.board[o][li].push(t); t.fresh=true; flonHook(li,t); note=`attire ${nm(t)}`; snd="void"; if(weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Baldur X Frigg"}); note+=", −2"; } break; }
+    case "ulsusama": { const t=weakest(mates.filter(x=>!fated(x)),s,li); const sp=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i)); if(t&&sp.length){ const i=gPick(sp); S.board[s][li]=S.board[s][li].filter(x=>x!==t); S.board[s][i].push(t); flonHook(i,t); t.pow+=4; (t.mods=t.mods||[]).push({v:4,src:"Susanoo X Amaterasu"}); note=`${nm(t)} part vers ${LOCS[S.locs[i].id].name}, +4`; snd="buff"; } break; }
+    case "ultyphgaia": { S.costNext=S.costNext||{p:0,e:0}; S.costNext[o]+=1; note="au tour suivant, les cartes adverses coûtent 1 de plus"; snd="debuff"; break; }
+    case "ulcircal": { const t=strongest(targets,o,li); if(!t||shielded(o,li)) break; if(!sunlit(o)) t.captive=c.uid; let n=0;
+      for(const x of targets) if(x!==t&&!fated(x)&&pw(o,li,x)<=3){ x.orig=x.id; x.id="pourceau"; x.pow=1; x.malus=0; x.neg=true; x.mods=[]; n++; } note=`${nm(t)} est captive`+(n?`, ${n} Pourceau${n>1?"x":""}`:""); snd="lock"; break; }
+    case "uloshoya": { const t=strongest(targets.filter(x=>!shielded(o,li)),o,li); if(t){ t.pow=1; t.malus=0; t.neg=true; t.mods=[{v:1-CARDS[t.id].pow,src:d.name}]; t.reset=true; note=`${nm(t)} devient une carte de puissance 1`; snd="debuff"; }
+      let m=0; for(const x of mates){ x.pow+=2; (x.mods=x.mods||[]).push({v:2,src:"Oshun X Oya"}); m++; } if(m) note=(note?note+", ":"")+`+2 à ${m} carte${m>1?"s":""}`; break; }
+    case "ulhadper": { if(S.locs[li].rev&&!S.locs[li].stopped){ S.locs[li].stopped=true; note="l'effet du lieu s'arrête"; snd="lock"; }
+      const all=S.graveyard[s].slice().sort((a,b)=>CARDS[b].pow-CARDS[a].pow||CARDS[b].cost-CARDS[a].cost); if(all.length){ const r=resurrect(s,all[0],li,"grave"); if(r){ note=(note?note+", ":"")+`ressuscite ${nm(r)}`; snd="void"; } } break; }
+    case "ulsomnambule": { const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[s][i]) if(x.rev&&!fated(x)&&CARDS[x.id].fac==="helvara"&&!CARDS[x.id].token) pool.push([i,x,pw(s,i,x)]);
+      if(pool.length&&S.board[s][li].length<capOf(s,li)&&!S.locs[li].locked){ const mn=Math.min(...pool.map(q=>q[2])), [i,t]=gPick(pool.filter(q=>q[2]===mn)); S.board[s][i]=S.board[s][i].filter(x=>x!==t); S.board[s][li].push(t); flonHook(li,t); t.pow+=2; (t.mods=t.mods||[]).push({v:2,src:"La Somnambule X La Reine"}); note=`${nm(t)} arrive ici, +2`; snd="buff"; } break; }
+    case "benzaiten": if(S.board[o][li].length>S.board[s][li].length){ draw(s); note="pioche 1 carte"; } break;
+    case "aine": { const t=minR(mates.filter(x=>!fated(x)),s,li); if(t){ const b=Math.min(4,Math.max(0,pw(s,li,t))); if(b>0){ t.pow+=b; (t.mods=t.mods||[]).push({v:b,src:"Ardeur"}); note=`Ardeur : +${b} à ${nm(t)}`; snd="buff"; } } break; }
+    case "daji": { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,1)){ (t.mods=t.mods||[]).push({v:-1,src:"Daji"}); note=`−1 à ${nm(t)}`; snd="debuff"; }
+      const w=weakest(mates,s,li); if(w){ w.pow+=1; (w.mods=w.mods||[]).push({v:1,src:"Daji"}); note=(note?note+", ":"")+`+1 à ${nm(w)}`; } break; }
+    case "baba_yaga": { const t=maxR(targets.filter(x=>!fated(x)),o,li); const sp=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[o][i].length<capOf(o,i)); if(t&&sp.length){ const i=gPick(sp); S.board[o][li]=S.board[o][li].filter(x=>x!==t); S.board[o][i].push(t); flonHook(i,t); note=`chasse ${nm(t)}`; snd="debuff"; if(weaken(o,i,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Baba Yaga"}); note+=", −2"; } } break; }
+    case "guanyin": { let n=0; for(let i=0;i<3;i++) for(const x of S.board[s][i]) if(x.rev&&!CARDS[x.id].token){ const base=CARDS[x.id].pow; if(x.pow<base||x.malus>0){ x.pow=base; x.malus=0; } x.pow+=1; (x.mods=x.mods||[]).push({v:1,src:"Guanyin"}); n++; } if(n){ note=`+1 à ${n} carte${n>1?"s":""}`; snd="buff"; } break; }
+    case "mago": { let n=0; for(let i=0;i<3;i++) if(i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i)){ const t=mk("reflet"); t.rev=true; t.fresh=true; S.board[s][i].push(t); n++; } if(n) note=`${n} Reflet${n>1?"s":""}`; break; }
+    case "shango": { const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[o][i]) if(x.rev&&!untargetable(s,o,x)) pool.push([i,x]);
+      let n=0; for(const [i,x] of gShuffle(pool).slice(0,2)) if(weaken(o,i,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Shango"}); n++; } if(n){ note=`−1 à ${n} carte${n>1?"s":""}`; snd="debuff"; } break; }
+    case "thanatos": if(S.destroyed>(S.dTurn||0)) buffSelf(2); break;
+    case "dumuzi": if(S.hand[s].some(x=>["inanna","ereshkigal"].includes(eid(x)))||onSide(s,"inanna")||onSide(s,"ereshkigal")) buffSelf(2); break;
+    case "maui": { const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[s][i]) if(x.rev&&!fated(x)) pool.push([i,x,pw(s,i,x)]);
+      if(pool.length&&S.board[s][li].length<capOf(s,li)&&!S.locs[li].locked){ const mn=Math.min(...pool.map(q=>q[2])), [i,t]=gPick(pool.filter(q=>q[2]===mn)); S.board[s][i]=S.board[s][i].filter(x=>x!==t); S.board[s][li].push(t); t.fresh=true; flonHook(li,t); t.pow+=2; (t.mods=t.mods||[]).push({v:2,src:"Maui"}); note=`attire ${nm(t)}, +2`; snd="buff"; } else buffSelf(2); break; }
+    case "namaka": { const t=weakest(targets.filter(x=>!fated(x)),o,li); const sp=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[o][i].length<capOf(o,i)); if(t&&sp.length){ const i=gPick(sp); S.board[o][li]=S.board[o][li].filter(x=>x!==t); S.board[o][i].push(t); flonHook(i,t); note=`repousse ${nm(t)}`; snd="debuff"; }
+      if(inPlay("pele")) buffSelf(3); break; }
+    case "sedna": { const t=weakest(mates.filter(x=>!fated(x)),s,li); if(t&&destroy(s,li,t)){ note=`détruit ${nm(t)}`; snd="destroy"; if(S.turn<6){ (S.mute=S.mute||[]).push({s,li,t:S.turn+1,max:3},{s:o,li,t:S.turn+1,max:3}); note+=", le lieu gèle"; } } break; }
+    case "shiva": { let n=0; for(const side of [s,o]) for(const x of S.board[side][li].slice()) if(x!==c&&x.rev&&pw(side,li,x)<=3&&!(side===o&&untargetable(s,o,x))&&destroy(side,li,x)) n++; if(n){ buffSelf(2*n); note=`détruit ${n} carte${n>1?"s":""}, +${2*n}`; snd="destroy"; } break; }
+    case "xiuhcoatl": { let n=0, k=0; const hit=(side,i,x,v)=>{ if(weaken(side,i,x,v)){ (x.mods=x.mods||[]).push({v:-v,src:"Xiuhcoatl"}); n++; if(pw(side,i,x)<=0&&destroy(side,i,x)) k++; } };
+      const t=strongest(targets,o,li); if(t) hit(o,li,t,2);
+      for(let i=0;i<3;i++) if(Math.abs(i-li)===1) for(const x of S.board[o][i].slice()) if(x.rev&&!untargetable(s,o,x)) hit(o,i,x,1);
+      if(n){ note=`−2 / −1 à ${n} carte${n>1?"s":""}`+(k?`, détruit ${k}`:""); snd="debuff"; } break; }
+    case "tehom_e": { let n=0; for(const side of [s,o]) for(const x of S.board[side][li]) if(x!==c&&x.rev&&!(side===o&&untargetable(s,o,x))&&weaken(side,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Tehom"}); n++; } if(n){ note=`−1 à ${n} carte${n>1?"s":""}`; snd="debuff"; } break; }
     case "kitsune": { const spots=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i));
       if(spots.length){ const i=gPick(spots); const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); note=`Illusion → ${LOCS[S.locs[i].id].name}`; } break; }
     case "freyr": S.bonus[s]+=1; note="+1 énergie au prochain tour"; break;
@@ -954,7 +1029,7 @@ function aiPlan(me="e",tierOv){
   const place=(c,li,ctx)=>{
     const d=CARDS[c.id];
     const tezHere=!!tezAt(me,li)||ctx.plays.some(x=>x.li===li&&x.c.id==="tezcatlipoca");
-    if(S.locs[li].locked||muted(me,li)||banned(c)) return null;
+    if(S.locs[li].locked||muted(me,li,c.id)||banned(c)) return null;
     if(themisOn(li)&&ctx.pend[li]>=1) return null;
     if(c.id==="herakles"){ if(slotsUsed(op,li)>=capOf(op,li)) return null; }
     else if(!tezHere&&slotsUsed(me,li)+ctx.pend[li]>=capOf(me,li)) return null;
@@ -1222,6 +1297,7 @@ async function resolveTurn(mine, theirs, animate){
   /* Prométhée : énergie non dépensée ; Nike : ordre dans lequel chaque joueur a posé ses cartes (l'IA garde Nike pour la fin) */
   const spent=(s,list)=>list.reduce((a,x,i)=>a+(x.fixed!=null?x.fixed:costOf(s,x.c,x.li,i===0,jugFirst(list,i))),0);
   const unspent=S.unspent={p:Math.max(0,S.energy-spent("p",mine)),e:Math.max(0,S.energyE-spent("e",theirs))}; S.biaBlock={p:false,e:false};
+  S.dTurn=S.destroyed;
   S.turnPlays={p:mine.map(x=>x.c),e:(S.mp?theirs:[...theirs.filter(x=>!isNike(x.c.id)),...theirs.filter(x=>isNike(x.c.id))]).map(x=>x.c)};
   S.hand.p=S.hand.p.filter(c=>!mine.some(x=>x.c===c));
   for(const x of theirs) S.hand.e=S.hand.e.filter(c=>c!==x.c);
@@ -1321,13 +1397,18 @@ async function resolveTurn(mine, theirs, animate){
   /* Le Tombeau : fin du tour 6, les défaussés reviennent */
   if(S.turn===6&&animate){ const tb=[0,1,2].filter(li=>locIs(li,"tombeau")); if(tb.length){ tb.forEach(li=>FX.play("tombeau_rise",{li})); await wait(700); } }
   if(S.turn===6){ piles(); S.locs.forEach((L,li)=>{ if(locIs(li,"tombeau")) for(const s of ["p","e"]){ let n=0; for(const id of gShuffle(S.discardPile[s].slice())){ if(!resurrect(s,id,li,"discard",{anyLoc:true})) break; n++; } if(n){ log(`Le Tombeau rend ${n} carte${n>1?"s":""} (${who(s)})`); sfx("void"); } } }); }
+  /* Ra : aux tours 1 à 5, +1 à la fin de chaque tour s'il mène ici ; La Somnambule : à la fin du tour 3, elle change de lieu ; L'Écolière : pioche si tu as joué une autre carte */
+  if(S.turn<=5) for(const {s0,li,c0} of eot("ra")) if(leader(li)===s0){ c0.pow+=1; (c0.mods=c0.mods||[]).push({v:1,src:"Ra"}); log(`Ra · +1 (${who(s0)})`); sfx("buff"); }
+  if(S.turn===3) for(const {s0,li,c0} of eot("somnambule")){ if(fated(c0)||S.locs[li].locked) continue; const sp=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s0][i].length<capOf(s0,i)); if(!sp.length) continue; const i=gPick(sp);
+    S.board[s0][li]=S.board[s0][li].filter(x=>x!==c0); S.board[s0][i].push(c0); flonHook(i,c0); log(`La Somnambule part vers ${LOCS[S.locs[i].id].name} (${who(s0)})`); sfx("void"); }
+  for(const {s0,c0} of eot("ecoliere_dorigny")) if(!c0.ecoDone&&((S.turnPlays&&S.turnPlays[s0])||[]).some(x=>x!==c0)){ c0.ecoDone=true; draw(s0); log(`L'Écolière de Dorigny · ${who(s0)} pioche 1 carte`); sfx("buff"); }
   /* Tehom : à la fin de chaque tour, +1 de puissance si une carte a été détruite ou défaussée depuis la fin du tour précédent */
   { const kn=S.destroyed+(S.discarded||0); for(const {s0,c0} of eot("tehom")){ if(kn>(c0.tehMark||0)){ c0.pow+=1; (c0.mods=c0.mods||[]).push({v:1,src:"Tehom"}); log(`Tehom · +1 (${who(s0)})`); sfx("buff"); } c0.tehMark=kn; } }
   /* La Messagère d'Hécate : à chaque fin de tour, +2 si son camp ne mène pas ici (6 au maximum) */
   for(const {s0,s,li,c,c0} of eot("messagere")) if(leader(li)!==s0){
     const g=Math.min(2,6-(c0.msgBonus||0)); if(g>0){ c0.msgBonus=(c0.msgBonus||0)+g; c.pow+=g; (c.mods=c.mods||[]).push({v:g,src:"La Messagère"}); log(`La Messagère d'Hécate · +${g} (${who(s)})`); sfx("buff"); } }
   /* Prométhée : l'énergie non dépensée passe au tour suivant, 10 d'énergie au plus au tour suivant (énergie du tour + réserve + Freyr ; Jordan, 16 octobre : la réserve seule plafonnée à 10 donnait 16 au tour 6) */
-  const promes=eot("promethee");
+  const promes=eot("promethee").concat(eot("ulprombia"));
   if(S.turn<6) for(const s of ["p","e"]) if(unspent[s]>0&&!S.biaBlock[s]&&promes.some(x=>x.s===s)){
     const k=Math.min(unspent[s],Math.max(0,10-(S.turn+1)-S.bonus[s])); if(k>0){ S.bonus[s]+=k; log(`Prométhée garde ${k} énergie en réserve (${who(s)})`); sfx("buff"); if(animate){ const e0=promes.find(x=>x.s===s); if(e0) FX.play("promethee",{li:e0.li}); } } }
   /* Cernunnos : à la fin de chaque tour où son camp ne mène pas ici, sa puissance double (8 au maximum) */
