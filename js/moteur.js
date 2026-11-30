@@ -501,7 +501,7 @@ const baldurSafe=(s,c)=>eid(c)==="baldur"&&!c.neg&&!(SRC&&(SRC.s===s||SRC.cost<=
 const fated=c=>(isAnk(c)||c.fate)&&!c.neg;   /* Fatalité : Ananké, et Fenrir quand une carte alliée a été détruite avant lui (c.fate) */
 /* Pêche d'immortalité (Xi Wangmu) : ne peut pas être détruite */
 const deathless=c=>(eid(c)==="peche_immortalite"||(eid(c)==="change"&&c.moon))&&!c.neg;   /* Chang'e : après son premier déplacement */
-const noWeak=c=>((eid(c)==="ecorche"||eid(c)==="jordan"||eid(c)==="penitente")&&!c.neg)||c.noweak||c.ward; /* l'Écorché, Jordan, le Tatoueur, Hel X Baldur */
+const noWeak=c=>((eid(c)==="ecorche"||eid(c)==="jordan"||eid(c)==="penitente"||eid(c)==="ulyarjor")&&!c.neg)||c.noweak||c.ward; /* l'Écorché, Jordan, le Tatoueur, Hel X Baldur */
 function weaken(s,li,c,n,bonusOnly){ if(shielded(s,li)||sunlit(s)||noWeak(c)||baldurSafe(s,c)) return false;
   if(CARDS[c.id].cost>=4&&!CARDS[c.id].token&&S.board[s][li].some(x=>x!==c&&live(x)&&eid(x)==="yemanja")) return false;   /* Yemanja : tes cartes de coût 4 ou plus ici ne peuvent pas être affaiblies */
   /* La Couturière de la Cité : une fois par tour, elle empêche le premier affaiblissement subi par l'une de tes cartes ici */
@@ -959,6 +959,16 @@ function revealFx(s,li,c,opts={}){
       if(n){ note=`−2 / −1 à ${n} carte${n>1?"s":""}`+(k?`, détruit ${k}`:""); snd="debuff"; } break; }
     case "tehom_e": { let n=0; for(const side of [s,o]) for(const x of S.board[side][li]) if(x!==c&&x.rev&&!(side===o&&untargetable(s,o,x))&&weaken(side,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Tehom"}); n++; } if(n){ note=`−1 à ${n} carte${n>1?"s":""}`; snd="debuff"; } break; }
     case "nammu": { let n=0; for(let i=0;i<3;i++) if(i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i)){ const t=mk("reflet"); t.pow=3; t.rev=true; t.fresh=true; S.board[s][i].push(t); n++; } if(n) note=`${n} Reflet${n>1?"s":""}`; break; }
+    case "yarden_encre": { let n=0; for(let i=0;i<3;i++){ const t=strongest(S.board[o][i].filter(x=>x.rev&&!untargetable(s,o,x)),o,i); if(t&&weaken(o,i,t,1)){ (t.mods=t.mods||[]).push({v:-1,src:"Yarden, Encre sur Peau"}); n++; } }
+      if([0,1,2].every(i=>S.board[s][i].length>0)){ buffSelf(3); } if(n){ note=(note?note+", ":"")+`−1 à ${n} carte${n>1?"s":""}`; snd="debuff"; } break; }
+    case "yarden_maree": if([0,1,2].every(i=>S.board[s][i].length>0)){ let n=0; for(let i=0;i<3;i++) if(i!==li){ const t=weakest(S.board[s][i].filter(x=>x.rev),s,i); if(t){ t.pow+=2; (t.mods=t.mods||[]).push({v:2,src:"Yarden, Marée d'Encre"}); n++; } } if(n){ note=`+2 à ${n} carte${n>1?"s":""}`; snd="buff"; } } break;
+    case "ulyarjor": { let n=0; for(let i=0;i<3;i++) if(S.board[s][i].some(x=>x.rev&&CARDS[x.id].fac==="primordial")) n++; if(n) buffSelf(Math.min(6,2*n)); draw(s); note=(note?note+", ":"")+"pioche 1 carte"; break; }
+    case "ulyarcir": { if(shielded(o,li)) break; const all=[0,1,2].every(i=>S.board[s][i].length>0); let vs=[]; if(all) vs=targets.filter(x=>!fated(x)&&pw(o,li,x)<=4); else { const t=weakest(targets.filter(x=>!fated(x)&&pw(o,li,x)<=4),o,li); if(t) vs=[t]; }
+      for(const t of vs){ t.orig=t.id; t.id="pourceau"; t.pow=1; t.malus=0; t.neg=true; t.mods=[]; } if(vs.length){ note=`${vs.length} Pourceau${vs.length>1?"x":""}`; snd="void"; } break; }
+    case "ulyarnyx": { if([0,1,2].every(i=>S.board[s][i].length>0)){ const t=strongest(foes.filter(x=>!fated(x)&&!deathless(x)),o,li); if(t&&!forest(li)){ S.board[o][li]=S.board[o][li].filter(x=>x!==t); S.destroyed++; entomb(o,li,t); if(o==="e") S.killE=(S.killE||0)+1; danteHook(li); note=`détruit ${nm(t)}`; snd="void"; } }
+      else { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,3)){ (t.mods=t.mods||[]).push({v:-3,src:"Yarden X Nyx"}); note=`−3 à ${nm(t)}`; snd="debuff"; } } break; }
+    case "ulyarmed_v": { const t=strongest(targets,o,li); if(!t) break; const w=weaken(o,li,t,2); if(w) (t.mods=t.mods||[]).push({v:-2,src:"Yarden X Médée"}); t.neg=true; note=`${nm(t)} perd ses effets`+(w?", −2":""); snd="debuff";
+      if([0,1,2].every(i=>S.board[s][i].length>0)){ t.pois=true; note+=", empoisonnée"; } break; }
     case "kitsune": { const spots=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i));
       if(spots.length){ const i=gPick(spots); const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); note=`Illusion → ${LOCS[S.locs[i].id].name}`; } break; }
     case "freyr": S.bonus[s]+=1; note="+1 énergie au prochain tour"; break;
@@ -994,7 +1004,7 @@ function revealFx(s,li,c,opts={}){
 
 /* ======= IA ======= */
 const RES=new Set(["hel","hel_r","ulhel","hades","loviatar"]);
-const HITS=["ereshkigal_v","tehom_v","circe_v","qetesh_v","calypso_v","medee_r","medee_v","ulqetjor_v","ulnikejor_v","yarden_n","ereshkigal_n","circe","qetesh","qetesh_r","pele_r","ulqetjor_r","poseidon","uloshun","tyr","mohini","thot","esquille","izzy","artemis","oya","nyx","hathor","ishtar","araignee","apsu","balor","calypso","chasseur","maree","set","andraste","ulnem"];
+const HITS=["ulyarmed_v","ulyarcir","ulyarnyx","yarden_encre","ereshkigal_v","tehom_v","circe_v","qetesh_v","calypso_v","medee_r","medee_v","ulqetjor_v","ulnikejor_v","yarden_n","ereshkigal_n","circe","qetesh","qetesh_r","pele_r","ulqetjor_r","poseidon","uloshun","tyr","mohini","thot","esquille","izzy","artemis","oya","nyx","hathor","ishtar","araignee","apsu","balor","calypso","chasseur","maree","set","andraste","ulnem"];
 const DESTROYERS=new Set(["pakhet","anat","anubis","boucher","durga","ereshkigal","esquille","ficelle","izzy_h","lilith","maree","nergal_h","nyx","nyx_h","rusalka","sekhmet","sekhmet_n","troll","ulnem","uloshun","yarden_d"]);
 const NEEDS_MATES=["susanoo","ulaph","oshun","tatoueur","comptable","bastet","anat","troll","tefnut"];
 /* Synergies connues de l'IA : [carte qui prépare, cartes qui en profitent, 1 si elles doivent partager le lieu] */
@@ -1407,6 +1417,8 @@ async function resolveTurn(mine, theirs, animate){
   if(S.turn===3) for(const {s0,li,c0} of eot("somnambule")){ if(fated(c0)||S.locs[li].locked) continue; const sp=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s0][i].length<capOf(s0,i)); if(!sp.length) continue; const i=gPick(sp);
     S.board[s0][li]=S.board[s0][li].filter(x=>x!==c0); S.board[s0][i].push(c0); flonHook(i,c0); log(`La Somnambule part vers ${LOCS[S.locs[i].id].name} (${who(s0)})`); sfx("void"); }
   for(const {s0,c0} of eot("ecoliere_dorigny")) if(!c0.ecoDone&&((S.turnPlays&&S.turnPlays[s0])||[]).some(x=>x!==c0)){ c0.ecoDone=true; draw(s0); log(`L'Écolière de Dorigny · ${who(s0)} pioche 1 carte`); sfx("buff"); }
+  /* Yarden X Médée : la carte empoisonnée perd 1 de puissance à la fin de chaque tour, jusqu'à 0 */
+  for(const s0 of ["p","e"]) for(let li=0;li<3;li++) for(const x of S.board[s0][li].slice()) if(x.pois&&x.rev&&cardPow(s0,li,x)>0&&weaken(s0,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Poison"}); log(`Poison · ${nm(x)} perd 1 (${who(s0)})`); sfx("debuff"); }
   /* Tehom : à la fin de chaque tour, +1 de puissance si une carte a été détruite ou défaussée depuis la fin du tour précédent */
   { const kn=S.destroyed+(S.discarded||0); for(const {s0,c0} of eot("tehom")){ if(kn>(c0.tehMark||0)){ c0.pow+=1; (c0.mods=c0.mods||[]).push({v:1,src:"Tehom"}); log(`Tehom · +1 (${who(s0)})`); sfx("buff"); } c0.tehMark=kn; } }
   /* La Messagère d'Hécate : à chaque fin de tour, +2 si son camp ne mène pas ici (6 au maximum) */

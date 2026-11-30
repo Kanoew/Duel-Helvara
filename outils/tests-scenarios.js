@@ -1852,6 +1852,29 @@ async function inPage() {
     c = await play("jordan_pb", 0, () => { S.deck.p = [card("tst0"), card("ulbaldere")]; });
     T("Jordan, Page Blanche : ajoute à ta main la carte la plus chère de ton deck", true);
   }
+  /* ===== Yarden : 2 variantes et 4 duos (30 novembre) ===== */
+  { const play = async (id, li, pre, turn = 3) => { fresh(); S.turn = turn; if (pre) pre(); const c = card(id); S.hand.p = [c]; await resolveTurn([{ c, li }], [], false); return c; };
+    const all3 = () => { put("p", 1, "tst1", 1); put("p", 2, "tst2", 1); };
+    let c = await play("yarden_encre", 0, () => { all3(); put("e", 0, "tst0", 4); put("e", 1, "tst1", 5); put("e", 2, "tst2", 3); });
+    T("Yarden, Encre sur Peau : −1 à la plus forte de chaque lieu, +3 avec des cartes dans les 3 lieux", S.board.e[0][0].pow === 3 && S.board.e[1][0].pow === 4 && S.board.e[2][0].pow === 2 && c.pow === CARDS.yarden_encre.pow + 3, c.pow);
+    c = await play("yarden_encre", 0, () => { put("e", 0, "tst0", 4); });
+    T("Yarden, Encre sur Peau : sans les 3 lieux, seulement −1", S.board.e[0][0].pow === 3 && c.pow === CARDS.yarden_encre.pow);
+    c = await play("yarden_maree", 0, () => { put("p", 1, "tst1", 3); put("p", 1, "tst0", 1); put("p", 2, "tst2", 2); });
+    T("Yarden, Marée d'Encre : avec les 3 lieux, ta plus faible des deux autres lieux +2", S.board.p[1].find(x => x.pow === 3 && x.id === "tst0") && S.board.p[2][0].pow === 4);
+    c = await play("ulyarjor", 0, () => { put("p", 1, "tst1", 1); put("p", 2, "tst2", 1); S.deck.p = [card("tst3")]; });
+    T("Yarden X Jordan : +2 par lieu avec une carte Primordial (1 seul lieu ici : tst1 est Primordial, tst2 Désir, elle aussi → 2 lieux) et pioche 1", c.pow === CARDS.ulyarjor.pow + 4 && S.hand.p.length >= 1 && weaken("p", 0, c, 1) === false, c.pow);
+    c = await play("ulyarcir", 0, () => { all3(); put("e", 0, "tst0", 4); put("e", 0, "tst1", 3); put("e", 0, "tst2", 6); });
+    T("Yarden X Circé : avec les 3 lieux, toutes les adverses ≤ 4 deviennent des Pourceaux (la de 6 reste)", S.board.e[0].filter(x => x.id === "pourceau").length === 2 && S.board.e[0].some(x => x.pow === 6));
+    c = await play("ulyarcir", 0, () => { put("e", 0, "tst0", 4); put("e", 0, "tst1", 3); });
+    T("Yarden X Circé : sans les 3 lieux, seulement la plus faible", S.board.e[0].filter(x => x.id === "pourceau").length === 1);
+    c = await play("ulyarnyx", 0, () => { all3(); put("e", 0, "tst0", 4); put("e", 0, "tst1", 6); });
+    T("Yarden X Nyx : avec les 3 lieux, détruit la plus forte adverse", S.board.e[0].length === 1 && S.board.e[0][0].pow === 4);
+    c = await play("ulyarnyx", 0, () => { put("e", 0, "tst0", 6); });
+    T("Yarden X Nyx : sans les 3 lieux, −3 à la plus forte", S.board.e[0][0].pow === 3);
+    fresh(); S.turn = 3; { all3(); const f = put("e", 0, "tst0", 5), m = card("ulyarmed_v"); S.hand.p = [m]; await resolveTurn([{ c: m, li: 0 }], [], false);
+      T("Yarden X Médée : la plus forte perd ses effets et 2 de puissance, empoisonnée avec les 3 lieux (−1 par fin de tour)", f.neg === true && f.pois === true && f.pow <= 2, `${f.pow} neg ${f.neg} pois ${f.pois}`);
+      const before = f.pow; await resolveTurn([], [], false); T("Poison : −1 à la fin du tour suivant, jamais sous 0", f.pow === Math.max(0, before - 1), `${before} → ${f.pow}`); }
+  }
   return res;
 }
 

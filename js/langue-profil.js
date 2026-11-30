@@ -91,6 +91,7 @@ const DROPS=[{id:"oct26",rel:"2026-10-01",soon:"0000",hint:"Lilith, Ereshkigal, 
   {id:"apr15",rel:"2027-04-15",soon:"2027-04-10",hint:"Nammu fait grandir Helvara, Jordan tourne une Page Blanche… et huit nouvelles fusions : La Somnambule X La Reine, Poséidon X Athéna, Arès X Athéna, Héra X Dionysos, Inanna X Ereshkigal, Baldur X Ereshkigal, Baldur X Frigg et Susanoo X Amaterasu."},
   {id:"may1",rel:"2027-05-01",soon:"2027-04-26",hint:"Benzaiten, Áine, Daji et Baba Yaga tentent l'adversaire, Guanyin guérit, Mago multiplie les reflets, Sìf attend Thor ; Ra, Shango, Thanatos et Yama rendent le Verdict ; Dumuzi, Maui, Yemanja, Namaka, Sedna et Shiva remuent le Primordial."},
   {id:"may15",rel:"2027-05-15",soon:"2027-05-10",hint:"Ymir se brise en cendres, Xiuhcoatl brûle tout sur son passage… et quatre nouvelles fusions : Typhon X Gaïa, Circé X Calypso, Oshun X Oya et Hadès X Perséphone."},
+  {id:"jun1",rel:"2027-06-01",soon:"2027-05-27",hint:"Yarden s'associe : Yarden X Jordan, Yarden X Circé et Yarden X Nyx, trois nouveaux duos tracés à l'encre."},
   {id:"jul1",rel:"2027-07-01",soon:"2027-06-26",hint:"La canicule s'abat sur Helvara : La Source, Nuit de Canicule, et Tehom, Canicule Abyssale."}];
 /* Notes de mise à jour (la plus récente en premier) : affichées une fois à l'accueil (P.maj = id de la dernière lue), revoyables dans les Réglages.
    Un nouveau joueur ne les voit pas (freshProfile la marque comme lue). Ajouter les textes anglais dans interface-en.js (exact). */
