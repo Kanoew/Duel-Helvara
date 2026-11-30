@@ -263,7 +263,7 @@ function ulHTML(){
   return `<div class="veil"><div class="result ulpop" role="dialog" aria-label="Ultra-légendaire">
     <div class="eyebrow">${u.fac?"Ultra-légendaire de faction":"Fusion disponible"}</div><h2>${CARDS[u.id].name}</h2>
     <div class="ulcard">${fullCard(u.id)}</div>
-    <p class="hint">${u.quest?`Ton journal est complet : ${u.quest.n} parties ${u.quest.k==="nikev"?"avec Nike pendant la Saint-Valentin":u.quest.k==="anankev"?"avec Ananké pendant la Saint-Valentin":u.quest.k==="anankenoel"?"avec Ananké pendant les fêtes de Noël":`avec la faction ${FAC[u.fac].n}`}. ${CARDS[u.id].name} rejoint ta faction.`:u.fac?`Ta collection compte assez de cartes ${FAC[u.fac].n}. ${CARDS[u.id].name} rejoint ta faction.`:`Tu possédais déjà ${u.n} : leur fusion ultra-légendaire t'attend.`}</p>
+    <p class="hint">${u.quest?`Ton journal est complet : ${u.quest.n} parties ${(VARQ.find(q=>q.k===u.quest.k)||{}).txt||`avec la faction ${FAC[u.fac].n}`}. ${CARDS[u.id].name} rejoint ta faction.`:u.fac?`Ta collection compte assez de cartes ${FAC[u.fac].n}. ${CARDS[u.id].name} rejoint ta faction.`:`Tu possédais déjà ${u.n} : leur fusion ultra-légendaire t'attend.`}</p>
     <button class="primary" data-act="ulclaim" data-id="${u.id}">Réclamer la carte</button><button class="ghost" data-act="ullater">Plus tard</button></div></div>`;
 }
 function fanIds(){
@@ -405,7 +405,7 @@ function journalHTML(){
     return out; });
   /* Nike de la Saint-Valentin : la quête est visible et compte dès le 1er février (Jordan, 22 octobre), la carte n'est nommée qu'à son annonce (le 9) et sort le 14 */
   /* Quêtes de fête : visibles et comptées dès l'ouverture de leur fenêtre, la carte n'est nommée qu'à son annonce */
-  for(const q of [{u:"ananke_r",k:"anankenoel",w:NOEL_Q,label:"Noël · avec Ananké",col:"#9fb4ff"},{u:"nike_v",k:"nikev",w:VALENTIN,label:"Saint-Valentin · avec Nike",col:"#f2a7c8"},{u:"ananke_v",k:"anankev",w:VALENTIN,label:"Saint-Valentin · avec Ananké",col:"#f2a7c8"}]){
+  for(const q of VARQ){
     const nv=ULof(q.u), nvKnown=!!nv&&SHOWN(nv.id);
     if(nv&&(nvKnown||inWin(q.w))){ const v=Math.min(fjGet(q.k),nv.quest.n), g=fjGet(q.k);
       rows.push(`<div class="fjrow"><div class="fjtop"><b style="color:${q.col}">${q.label}</b><span>${nvKnown?`${v}/${nv.quest.n}`:`${g} partie${g>1?"s":""}`}</span></div><div class="fjbar"><i style="width:${nvKnown?Math.round(v/nv.quest.n*100):0}%;background:${q.col}"></i></div><small>${nvKnown?ulGoal(nv):"Récompense : une ultra-légendaire, bientôt"}</small></div>`); } }
@@ -815,7 +815,7 @@ function mini(s,li,c,staged){
   /* Ère (+2 deux tours après l'arrivée) et Vasseur (+4 au paiement) : tours restants avant le bonus, seulement s'il arrive avant la fin */
   const due=staged||!c.rev||c.neg||S.final?null:CARDS[c.id].kw==="ere"&&c.arr!=null?c.arr+2:eid(c)==="vasseur"&&c.pay?c.pay:null;
   const wait=due!=null&&due<=6&&due>S.turn?`<span class="waitb" title="${CARDS[c.id].kw==="ere"?"Ère : +2 de puissance dans":"Vasseur : +4 de puissance dans"} ${due-S.turn} tour${due-S.turn>1?"s":""}">⏳${due-S.turn}</span>`:"";
-  const hed=!staged&&c.id==="hedone"&&c.rev?`<span class="hedb" title="Charmes">${c.hed||0}/2</span>`:"";
+  const hed=!staged&&HED_IDS.includes(c.id)&&c.rev?`<span class="hedb" title="Charmes">${c.hed||0}/2</span>`:"";
   return `<button class="mini${CARDS[c.id].r==="U"?hasHoloTile(c.id)?" holof":" holo":""}${chm}${rc(CARDS[c.id])}${staged?" staged":""}${c.fresh?" flip":""}${c.neg?" neg":""}" data-cu="${c.uid}" ${act} aria-label="${CARDS[c.id].name}, puissance ${p}">${art(c.id)}${tileHolo(c.id,"m"+c.uid)}${staged?"":deltaBadge(p-base)}${c.midnight>0&&!c.neg?`<span class="midn" title="Minuit : charmera au prochain tour">🕛</span>`:""}${fat}${hed}${absb}${sick}${wait}<span class="pw ${cls}">${p}</span></button>`;
 }
 /* Bouton de la Nageuse du Lac : toujours visible quand elle est en jeu, grisé avec la raison quand elle ne peut pas traverser */

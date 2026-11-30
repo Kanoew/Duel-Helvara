@@ -55,8 +55,8 @@ const nouv=k=>!!window.__sandbox||APERCU||today()>=NOUV[k];
 const avail=()=>POOL.filter(REL);
 const PACK=(ex)=>POOL.filter(id=>REL(id)&&CARDS[id].r!=="U"&&(!CARDS[id].ex||CARDS[id].ex===ex));
 const ULS=[{id:"nike",req:[],fac:"jugement",min:8,n:"8 cartes Jugement, Nike comprise",quest:{k:"jugement",n:50}},{id:"ananke",req:[],fac:"primordial",min:8,n:"8 cartes Primordial, Ananké comprise",quest:{k:"primordial",n:50}},{id:"hedone",req:[],fac:"desir",min:8,n:"8 cartes Désir, Hédoné comprise",quest:{k:"desir",n:50}},{id:"source",req:[],fac:"helvara",min:8,n:"8 cartes Helvara, La Source comprise",quest:{k:"helvara",n:50}},
-  /* secondes ultra-légendaires de faction (Jordan, 18 octobre) : même compteur du Journal des factions, seuil de 150 parties au total ; une par faction au plus ; dates de sortie repoussées (cachées) */
-  {id:"ymir",req:[],fac:"primordial",min:8,n:"8 cartes Primordial, Ymir compris",quest:{k:"primordial",n:150}},{id:"nammu",req:[],fac:"helvara",min:8,n:"8 cartes Helvara, Nammu comprise",quest:{k:"helvara",n:150}},{id:"ulya",req:["yarden","apsu"],n:"Yarden Weiss et Apsu"},{id:"ulji",req:[["jordan","jordan_n"],"izzy"],n:"Jordan et Izzy"},
+  /* Ymir et Nammu sont de simples légendaires (décision de Jordan, 30 novembre) : une seule ultra-légendaire de faction par faction pour l'instant */
+  {id:"ulya",req:["yarden","apsu"],n:"Yarden Weiss et Apsu"},{id:"ulji",req:[["jordan","jordan_n"],"izzy"],n:"Jordan et Izzy"},
   {id:"ulaph",req:["aphrodite","yarden"],n:"Aphrodite et Yarden Weiss"},{id:"ulcal",req:["calypso",["jordan","jordan_n"]],n:"Calypso et Jordan"},{id:"ulnem",req:["nemesis",["jordan","jordan_n"]],n:"Nemesis et Jordan"},
   {id:"ulcirce",req:["nyx","circe"],n:"Nyx et Circé"},{id:"uloshun",req:["nyx","oshun"],n:"Nyx et Oshun"},
   {id:"ulqetjor",req:["qetesh",["jordan","jordan_n"]],n:"Qetesh et Jordan"},{id:"ulqetyar",req:["qetesh","yarden"],n:"Qetesh et Yarden Weiss"},
@@ -64,7 +64,11 @@ const ULS=[{id:"nike",req:[],fac:"jugement",min:8,n:"8 cartes Jugement, Nike com
   {id:"ulpele_r",req:["pele_r",["jordan","jordan_n"]],n:"Pele et Jordan"},{id:"ulqetjor_r",req:["qetesh_r",["jordan","jordan_n"]],n:"Qetesh, Vœu du Premier Jour et Jordan"},
   {id:"ulsomnambule",req:["somnambule","reine_sevelin"],n:"La Somnambule et La Reine"},{id:"ularchiviste",req:["archiviste","patronne"],n:"L'Archiviste et La Patronne"},
   {id:"ananke_r",req:[],fac:"primordial",min:8,n:"8 cartes Primordial, Ananké, Fileuse du Douzième Coup comprise",quest:{k:"anankenoel",n:20}},{id:"ananke_v",req:[],fac:"primordial",min:8,n:"8 cartes Primordial, Ananké, Fil Rouge comprise",quest:{k:"anankev",n:25}},
-  {id:"nike_v",req:[],fac:"jugement",min:8,n:"8 cartes Jugement, Nike de la Saint-Valentin comprise",quest:{k:"nikev",n:25}},{id:"ulqetjor_v",req:["qetesh_v",["jordan","jordan_n"]],n:"Qetesh de la Saint-Valentin et Jordan"},
+  {id:"nike_v",req:[],fac:"jugement",min:8,n:"8 cartes Jugement, Nike de la Saint-Valentin comprise",quest:{k:"nikev",n:25}},
+  {id:"hedone_v",req:[],fac:"desir",min:8,n:"8 cartes Désir, Hédoné de la Saint-Valentin comprise",quest:{k:"hedonev",n:25}},{id:"hedone_n",req:[],fac:"desir",min:8,n:"8 cartes Désir, Hédoné de Noël comprise",quest:{k:"hedonen",n:25}},{id:"hedone_p",req:[],fac:"desir",min:8,n:"8 cartes Désir, Hédoné de Pâques comprise",quest:{k:"hedonep",n:25}},
+  {id:"ananke_p",req:[],fac:"primordial",min:8,n:"8 cartes Primordial, Ananké de Pâques comprise",quest:{k:"anankep",n:25}},{id:"nike_p",req:[],fac:"jugement",min:8,n:"8 cartes Jugement, Nike, Fabergé Impérial comprise",quest:{k:"nikep",n:25}},
+  {id:"source_e",req:[],fac:"helvara",min:8,n:"8 cartes Helvara, La Source, Nuit de Canicule comprise",quest:{k:"sourcee",n:25}},{id:"source_h",req:[],fac:"helvara",min:8,n:"8 cartes Helvara, La Source, Solstice d'Hiver comprise",quest:{k:"sourceh",n:25}},
+{id:"ulqetjor_v",req:["qetesh_v",["jordan","jordan_n"]],n:"Qetesh de la Saint-Valentin et Jordan"},
   {id:"ulprombia",req:["promethee","bia"],n:"Prométhée et Bia"},{id:"ulheradio",req:["hera","dionysos"],n:"Héra et Dionysos"},{id:"ulposathe",req:["poseidon","athena"],n:"Poséidon et Athéna"},
   {id:"ulnikebia",req:["nike","bia"],n:"Nike et Bia"},{id:"ulmaatset",req:["maat","set"],n:"Mā‘at et Set"},{id:"ulprompan",req:["promethee","pandore"],n:"Prométhée et Pandore"},
   {id:"ulinaere",req:["inanna","ereshkigal"],n:"Inanna et Ereshkigal"},{id:"ulnikejor_v",req:["nike_v",["jordan","jordan_n"]],n:"Nike de la Saint-Valentin et Jordan"},
@@ -90,17 +94,28 @@ const ULof=id=>ULS.find(u=>u.id===id);
 /* Journal des factions : les ultra-légendaires de faction se gagnent en jouant.
    Une partie compte pour une faction si le deck joué contient au moins 8 cartes de cette faction (IA classée, Blitz, duel ; jamais le tutoriel).
    Nike de la Saint-Valentin : parties jouées avec Nike (ou sa variante) dans le deck pendant la Saint-Valentin. */
-const FJ_KEYS=["helvara","primordial","desir","jugement","nikev","anankenoel","anankev"], FJ_MIN=8;
 const NOEL_Q=["12-01","12-31"]; /* quête d'Ananké, Fileuse du Douzième Coup : tout décembre (Jordan, 24 octobre) */
 const VALENTIN=["02-01","02-28"]; /* fenêtre de la Saint-Valentin pour le journal : tout février (Jordan, 15 octobre) */
+const PAQUES=["03-14","04-04"]; /* Pâques : de une semaine avant la saison à sa fin (à ajuster par Jordan) */
+const CANICULE=["07-01","07-31"]; /* La Source, Nuit de Canicule : tout juillet */
+/* Quêtes de variantes de fête (Jordan, 30 novembre) : 25 parties avec la carte de base (ou une de ses variantes) dans le deck pendant la fenêtre. u = variante gagnée, k = compteur du journal, c = personnage */
+const VARQ=[{u:"ananke_r",k:"anankenoel",w:NOEL_Q,c:"ananke",label:"Noël · avec Ananké",col:"#9fb4ff",txt:"avec Ananké pendant les fêtes de Noël"},
+  {u:"nike_v",k:"nikev",w:VALENTIN,c:"nike",label:"Saint-Valentin · avec Nike",col:"#f2a7c8",txt:"avec Nike pendant la Saint-Valentin"},
+  {u:"ananke_v",k:"anankev",w:VALENTIN,c:"ananke",label:"Saint-Valentin · avec Ananké",col:"#f2a7c8",txt:"avec Ananké pendant la Saint-Valentin"},
+  {u:"hedone_v",k:"hedonev",w:VALENTIN,c:"hedone",label:"Saint-Valentin · avec Hédoné",col:"#f2a7c8",txt:"avec Hédoné pendant la Saint-Valentin"},
+  {u:"hedone_p",k:"hedonep",w:PAQUES,c:"hedone",label:"Pâques · avec Hédoné",col:"#ffd37a",txt:"avec Hédoné pendant les fêtes de Pâques"},
+  {u:"ananke_p",k:"anankep",w:PAQUES,c:"ananke",label:"Pâques · avec Ananké",col:"#ffd37a",txt:"avec Ananké pendant les fêtes de Pâques"},
+  {u:"nike_p",k:"nikep",w:PAQUES,c:"nike",label:"Pâques · avec Nike",col:"#ffd37a",txt:"avec Nike pendant les fêtes de Pâques"},
+  {u:"source_e",k:"sourcee",w:CANICULE,c:"source",label:"Canicule · avec La Source",col:"#ff9f5a",txt:"avec La Source pendant la canicule"},
+  {u:"hedone_n",k:"hedonen",w:NOEL_Q,c:"hedone",label:"Noël · avec Hédoné",col:"#9fb4ff",txt:"avec Hédoné pendant les fêtes de Noël"},
+  {u:"source_h",k:"sourceh",w:NOEL_Q,c:"source",label:"Solstice · avec La Source",col:"#9fb4ff",txt:"avec La Source pendant le solstice d'hiver"}];
+const FJ_KEYS=["helvara","primordial","desir","jugement",...VARQ.map(q=>q.k)], FJ_MIN=8;
 const fjGet=k=>(P.fj&&P.fj[k])|0;
 function fjCount(deck){
   if(!qLive()||!Array.isArray(deck)) return;
   P.fj=P.fj||{};
   for(const f of Object.keys(FAC)) if(deck.filter(id=>CARDS[id]&&CARDS[id].fac===f).length>=FJ_MIN) P.fj[f]=fjGet(f)+1;
-  if(inWin(VALENTIN)&&deck.some(id=>CARDS[id]&&charOf(id)==="nike")) P.fj.nikev=fjGet("nikev")+1;
-  if(inWin(NOEL_Q)&&deck.some(id=>CARDS[id]&&charOf(id)==="ananke")) P.fj.anankenoel=fjGet("anankenoel")+1;
-  if(inWin(VALENTIN)&&deck.some(id=>CARDS[id]&&charOf(id)==="ananke")) P.fj.anankev=fjGet("anankev")+1;
+  for(const q of VARQ) if(inWin(q.w)&&deck.some(id=>CARDS[id]&&charOf(id)===q.c)) P.fj[q.k]=fjGet(q.k)+1;
 }
 /* Une ultra-légendaire de faction se réclame quand sa quête est remplie. Une fusion ne se gagne plus en réunissant ses sources : elle sort des paquets
    (boutique-modes.js, 1 à 5 % par paquet). Seules les fusions que le joueur pouvait déjà réclamer le 12 octobre 2026 (P.ulk, figé au premier chargement) restent réclamables. */

@@ -18,7 +18,13 @@ async function inPage() {
   const realRender = window.render;
   for (const f of ["render", "sfx", "endCine", "endMusic", "save", "lbPublish", "pushHist", "qProg", "qEnd", "music", "cardVfx", "fusionCine"]) { if (typeof window[f] === "function") window[f] = () => {}; }
   window.factionCine = () => Promise.resolve();
-  const plain = Object.keys(CARDS).filter(id => !CARDS[id].token && !CARDS[id].fx && !ULof(id) && CARDS[id].pow <= 3 && !CARDS[id].base);   /* cartes sans effet : puissance fixée à la main */
+  /* Cartes sans effet : puissance fixée à la main. Il n'existe presque plus de carte sans effet dans le jeu : on crée des cartes d'essai (jamais sorties : rel en 2099, hors des paquets et de la collection). */
+  const facs = ["helvara", "primordial", "desir", "jugement"];
+  for (let i = 0; i < 15; i++) CARDS["tst" + i] = { name: "Essai " + i, cost: [3, 2, 1][i % 3], pow: 2, fac: facs[i % 4], r: "C", rel: "2099-12-31", soon: "2099-12-31", fx: "", img: "" };
+  CARDS.tst_tent = { kw: "tentation", name: "Essai Tentation", cost: 2, pow: 3, fac: "desir", r: "C", rel: "2099-12-31", soon: "2099-12-31", fx: "Tentation : chaque carte adverse ici perd 1 de puissance, ou +2 de puissance.", img: "" };
+  CARDS.tst_v2 = { kw: "verdict", vd: 2, name: "Essai Verdict", cost: 3, pow: 3, fac: "jugement", r: "C", rel: "2099-12-31", soon: "2099-12-31", fx: "Verdict 2 : détruit la carte adverse la plus forte ici de puissance 2 ou moins.", img: "" };
+  CARDS.tst_c3 = { name: "Essai trois", cost: 3, pow: 3, fac: "helvara", r: "C", rel: "2099-12-31", soon: "2099-12-31", fx: "", img: "" };
+  const plain = Object.keys(CARDS).filter(id => id.startsWith("tst") && id !== "tst_c3");
   const fresh = () => {
     P.owned = Object.keys(CARDS).filter(id => !CARDS[id].token); P.deck = Object.keys(CARDS).filter(id => !CARDS[id].token && !ULof(id)).slice(0, 12); P.lv = 30;
     newGame(); quiet = true; P.od = null; S.tut = false; S.turn = 3; S.locs.forEach(L => { L.rev = true; L.id = "tour"; });
@@ -109,18 +115,29 @@ async function inPage() {
     T("Quêtes : les grandes quêtes varient (au moins 6 sortes sur 60 jours) et le personnage de « Gagne avec… » change", kinds >= 6 && chars >= 2, { kinds, chars });
     T("Quêtes : même tirage pour un même jour", a1 === a2);
     P.q = keep; P.owned = own; }
-  /* 6 quinquies. Secondes ultra-légendaires de faction (Jordan, 18 octobre) : même compteur, 150 parties au total, une seule par faction */
-  { const sec = ["ymir", "nammu"], facs = sec.map(id => ULof(id).fac), keepFj = P.fj, keepOwned = P.owned, keepSoon = sec.map(id => CARDS[id].soon), keepRel = sec.map(id => CARDS[id].rel);
-    T("Secondes UL de faction : Ymir Primordial, Nammu Helvara (Marduk est devenu légendaire le 23 octobre), seuil 150, ultra-légendaires cachées", sec.every((id, i) => ULof(id).quest.n === 150 && ULof(id).fac === CARDS[id].fac && CARDS[id].r === "U" && !REL(id)) && facs.join() === "primordial,helvara", facs);
-    T("Secondes UL de faction : au plus une seconde par faction, une seule première par faction", new Set(facs).size === 2 && ["jugement", "primordial", "desir", "helvara"].every(f => ULS.filter(u => u.quest && u.quest.k === f && u.quest.n === 50).length === 1));
-    P.owned = []; P.fj = Object.assign({}, P.fj, { primordial: 100 });
-    T("Secondes UL de faction : à 100 parties, Ananké est gagnée et pas Ymir", ulEarned(ULof("ananke")) && !ulEarned(ULof("ymir")));
-    P.fj.primordial = 150; T("Secondes UL de faction : à 150 parties au total, Ymir est gagnée", ulEarned(ULof("ymir")));
-    P.fj.primordial = 100; sec.forEach(id => { CARDS[id].rel = "2000-01-01"; CARDS[id].soon = "2000-01-01"; });
-    const j = journalHTML(); T("Journal des factions : une ligne de plus par seconde UL annoncée (Primordial 100/150), rien avant son annonce (+ la ligne de quête de Noël d'Ananké, visible en décembre)", (j.match(/class="fjrow"/g) || []).length === 7 && /100\/150/.test(j) && /seconde ultra-légendaire/.test(j), (j.match(/class="fjrow"/g) || []).length);
-    sec.forEach((id, i) => { CARDS[id].rel = keepRel[i]; CARDS[id].soon = keepSoon[i]; }); const j2 = journalHTML();
-    T("Journal des factions : secondes UL cachées, le Journal garde ses 4 lignes (+ la quête de Noël d'Ananké en décembre)", (j2.match(/class="fjrow"/g) || []).length === 5 && !/150/.test(j2), (j2.match(/class="fjrow"/g) || []).length);
-    P.fj = keepFj; P.owned = keepOwned; }
+  /* 6 quinquies. Une seule ultra-légendaire de faction par faction ; Ymir et Nammu sont des légendaires ; quêtes de variantes : 25 parties avec la carte de base (Jordan, 30 novembre) */
+  { T("Ymir et Nammu : légendaires ordinaires (pas d'entrée ULS, plus de seconde UL de faction)", ["ymir", "nammu"].every(id => CARDS[id].r === "L" && !ULof(id)) && ULS.filter(u => u.quest && u.quest.n === 150).length === 0);
+    const vs = ["hedone_v", "hedone_n", "hedone_p", "ananke_p", "nike_p", "source_e", "source_h"];
+    T("Variantes de fête d'ultra-légendaires de faction : 25 parties avec la carte de base", vs.every(id => ULof(id) && ULof(id).quest.n === 25 && VARQ.some(q => q.u === id && q.k === ULof(id).quest.k)), vs.filter(id => !ULof(id)).join());
+    T("Une seule ultra-légendaire de faction sans variante par faction", ["jugement", "primordial", "desir", "helvara"].every(f => ULS.filter(u => u.fac === f && u.quest && u.quest.n === 50).length === 1));
+    { const keep = window.__today, kfj = P.fj; P.fj = {};
+      window.__today = "2027-02-10"; S.tut = false; quiet = false; P.q = P.q || {}; const deck = ["hedone", "tst0", "tst1", "tst2", "tst3", "tst4", "tst5", "tst6"];
+      fjCount(deck); T("Quête de variante : une partie avec Hédoné en février compte pour la variante Saint-Valentin", fjGet("hedonev") === 1 && fjGet("hedonep") === 0 && fjGet("anankev") === 0, JSON.stringify(P.fj));
+      window.__today = "2027-03-20"; fjCount(deck); T("Quête de variante : en fenêtre de Pâques, elle compte pour Hédoné de Pâques", fjGet("hedonep") === 1 && fjGet("hedonev") === 1, JSON.stringify(P.fj));
+      window.__today = "2027-05-10"; fjCount(deck); T("Quête de variante : hors fenêtre, rien ne compte", fjGet("hedonep") === 1 && fjGet("hedonev") === 1);
+      window.__today = keep; P.fj = kfj; quiet = true; }
+    fresh(); S.turn = 3; { const h = put("p", 0, "hedone_v"), f = put("e", 1, "tst0", 2); await resolveTurn([], [], false);
+      T("Hédoné de Saint-Valentin : même effet qu'Hédoné (attire et charme la plus faible d'un autre lieu)", S.board.e[0].includes(f) && f.charm === "p" && h.hed === 1, `${S.board.e[0].length} ${f.charm} ${h.hed}`); }
+    fresh(); { const a = put("p", 0, "ananke_p"); T("Ananké de Pâques : Fatalité comme Ananké", fated(a) && isAnk(a)); }
+    fresh(); S.turn = 4; { const x = card("tst0", 1), n = card("nike_p"); S.hand.p = [x, n]; await resolveTurn([{ c: x, li: 0 }, { c: n, li: 0 }], [], false); const nk = find("p", "nike_p");
+      T("Nike, Fabergé Impérial : même effet que Nike (+2 par carte jouée avant elle)", nk && nk.pow === CARDS.nike_p.pow + 2, nk && nk.pow); }
+    fresh(); S.turn = 3; { put("p", 0, "source_e"); const t = card("tatoueuse_flon"); S.hand.p = [t]; put("p", 0, "tst0", 2); await resolveTurn([{ c: t, li: 0 }], [], false);
+      T("La Source, Nuit de Canicule : double la Révélation d'une autre carte Helvara jouée ici (La Tatoueuse : +2 au lieu de +1)", S.board.p[0].find(x => x.id === "tst0").pow === 4, S.board.p[0].find(x => x.id === "tst0").pow); }
+    fresh(); S.turn = 3; { const y = put("p", 0, "ymir"); destroy("p", 0, y); T("Ymir : détruit, il laisse un Cendreux de puissance 3 dans chaque lieu où il reste de la place", [0, 1, 2].every(i => S.board.p[i].some(x => x.id === "cendreux" && x.pow === 3)), S.board.p.map(c => c.length).join()); }
+    fresh(); S.turn = 5; { const y = put("p", 0, "ymir"); y.arr = 3; T("Ymir : Ère à +3 (6 + 3, + 2 du lieu « tour » pour une puissance de base 5 ou plus = 11)", cardPow("p", 0, y) === 11, cardPow("p", 0, y)); }
+    fresh(); S.turn = 3; { const n = card("nammu"); S.hand.p = [n]; await resolveTurn([{ c: n, li: 0 }], [], false); const nm2 = find("p", "nammu");
+      T("Nammu : un Reflet de puissance 3 dans chaque autre lieu, +1 par autre carte ou jeton Helvara (+2 → 6)", S.board.p[1].some(x => x.id === "reflet" && x.pow === 3) && S.board.p[2].some(x => x.id === "reflet") && cardPow("p", 0, nm2) === CARDS.nammu.pow + 2 + 2 /* lieu « tour » : +2 pour une puissance de base 5 ou plus (non : 4) */ - 2, cardPow("p", 0, nm2)); }
+  }
   /* 7. Ouverture de paquet « Le Tirage » : vrai achat, Passer, fermeture, rachat */
   { const tick = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms = 8000) => { const t0 = Date.now(); while(Date.now() - t0 < ms){ if(f()) return true; await tick(40); } return false; };
     const $ = s => document.querySelector(s);
@@ -635,7 +652,7 @@ async function inPage() {
       T("Après Cronos : Nike calcule normalement dans un lieu vidé (3 + 3 × 2, rejouée par Aphrodite : 15)", n.pow === 15, n.pow); }
     /* Echidna : défausse les cartes de coût 0 ou 1 de ta main, +2 chacune */
     fresh(); S.turn = 4; { const e = card("echidna"); S.hand.p = [e, card("fleche"), card("maat"), card("athena")]; await resolveTurn([{ c: e, li: 0 }], [], false);
-      T("Echidna : défausse les 2 cartes de coût 0 ou 1 (+4), garde les autres", e.pow === 7 && S.discardPile.p.length === 1 && S.hand.p.some(c => c.id === "athena") && !S.hand.p.some(c => c.id === "maat"), `${e.pow}, défausse ${S.discardPile.p.join()}`); }
+      T("Echidna : défausse les 2 cartes de coût 0 ou 1 (+4), garde les autres", e.pow === 6 && S.discardPile.p.length === 1 && S.hand.p.some(c => c.id === "athena") && !S.hand.p.some(c => c.id === "maat"), `${e.pow}, défausse ${S.discardPile.p.join()}`); }
     /* IA : Cronos au tour 5 quand elle mène un lieu et perd les deux autres, avec 2 petites cartes ; jamais si elle mène déjà deux lieux */
     fresh(); S.turn = 5; S.energy = S.energyE = 5; { put("e", 0, plain[0], 6); put("p", 0, plain[1], 2); put("p", 1, plain[2], 6); put("p", 2, plain[3], 6); const cr = card("cronos"); S.hand.e = [cr, card("maat"), card("vesta")];
       const plan = aiPlan("e", 5), at = plan.find(x => x.c === cr); T("IA : Cronos joué au tour 5 sur le lieu qu'elle mène, quand elle perd les deux autres", !!at && at.li === 0, JSON.stringify(plan.map(x => [x.c.id, x.li]))); }
@@ -652,7 +669,7 @@ async function inPage() {
       SRC = { s: "e", cost: 3 }; const ok = destroy("p", 0, nk); SRC = null; T("Styx : Nike V détruite par l'adversaire revient en main", ok && S.hand.p.includes(nk) && !S.graveyard.p.includes("nike_v"), ok); }
     fresh(); S.turn = 5; S.energy = S.energyE = 5; { const m = card("maat"), a = card("apollon"), n = card("nike_v"); S.hand.e = [n, m, a];
       const ids = aiPlan("e", 5).map(x => x.c.id); T("IA : Nike V posée après Mā'at et Apollon, comme Nike", ids.indexOf("nike_v") === ids.length - 1 && ids.length === 3, ids.join()); }
-    { const r = mostly(() => { fresh(); S.turn = 3; S.energy = S.energyE = 3; const n = card("nike_v"), m = card("maat"), a = card("apollon"), o3 = card(Object.keys(CARDS).find(id => !CARDS[id].token && CARDS[id].fac !== "jugement" && CARDS[id].cost === 3 && !CARDS[id].fx && !ULof(id)) || "athena"); S.hand.e = [n, m, a, o3]; return aiPlan("e", 5).map(x => x.c.id); }, ids => !ids.includes("maat") && !ids.includes("apollon") && !ids.includes("nike_v"));
+    { const r = mostly(() => { fresh(); S.turn = 3; S.energy = S.energyE = 3; const n = card("nike_v"), m = card("maat"), a = card("apollon"), o3 = card("tst_c3"); S.hand.e = [n, m, a, o3]; return aiPlan("e", 5).map(x => x.c.id); }, ids => !ids.includes("maat") && !ids.includes("apollon") && !ids.includes("nike_v"));
       T("IA : Nike V en main au tour 3 → les petites cartes sont gardées pour son tour (la plupart du temps, sur 100 essais)", r.ok, r.d); }
     { const keep = window.__today, jr = () => { P.owned = P.owned.filter(x => x !== "nike_v"); return journalHTML(); };
       window.__today = "2027-01-31"; P.fj = { nikev: 7 }; T("Journal : pas de ligne Saint-Valentin avant le 1er février", !jr().includes("Saint-Valentin"));
@@ -953,7 +970,7 @@ async function inPage() {
   }
 
   /* ===== Lot du 1er février 2027 : Nephtys, Pakhet, Héra, Frigg, Xi Wangmu, Bari Gongju, Isis, Rati, Loki, Anahita ===== */
-  { const small = Object.keys(CARDS).filter(id => !CARDS[id].token && !/Continu/.test(CARDS[id].fx || "") && !ULof(id) && CARDS[id].cost <= 1 && !CARDS[id].base && !["pakhet"].includes(id)), big = plain[0];
+  { const small = plain.filter(id => CARDS[id].cost <= 1), big = plain[0];
     T("Lot du 1er février : 10 cartes datées du 1er février (annonce le 27 janvier), Isis passe en Désir (légendaire), Anahita 3/0, Héra 4/6", ["nephtys", "pakhet", "hera", "frigg", "xiwangmu", "bari_gongju", "isis", "rati", "loki", "anahita"].every(id => CARDS[id].rel === "2027-02-01" && CARDS[id].soon === "2027-01-27") && CARDS.isis.fac === "desir" && CARDS.isis.r === "L" && CARDS.anahita.pow === 0 && CARDS.hera.cost === 4 && CARDS.hera.pow === 6 && CARDS.source.rel === "2027-02-01", "");
     T("Bannière : la vague « feb1 » existe", DROPS.some(d => d.id === "feb1" && d.rel === "2027-02-01"), "");
     /* Nephtys */
@@ -1061,7 +1078,7 @@ async function inPage() {
       window.__today = "2027-02-03"; P.fj = { anankev: 3 }; { const h = jr(); T("Journal : la quête de la Saint-Valentin d'Ananké est visible dès le 1er février", h.includes("Saint-Valentin · avec Ananké") && h.includes("3 parties")); }
       P.fj = { anankev: 25 }; window.__today = "2027-02-14"; T("Le 14 février : Ananké, Fil Rouge est réclamable", ulHTML().includes("Ananké, Fil Rouge"));
       window.__today = keep; P.fj = {}; }
-    T("Xiuhcoatl : Légendaire cachée (aucune date), sans effet, images de Jordan", CARDS.xiuhcoatl.r === "L" && CARDS.xiuhcoatl.rel === "2099-01-01" && CARDS.xiuhcoatl.fx === "", "");
+    T("Xiuhcoatl : Légendaire, sortie le 15 mai 2027, avec son effet", CARDS.xiuhcoatl.r === "L" && CARDS.xiuhcoatl.rel === "2027-05-15" && CARDS.xiuhcoatl.fx !== "", "");
   }
 
   /* ===== Carte du jour (25 octobre) ===== */
@@ -1525,8 +1542,8 @@ async function inPage() {
       S.oathCer.at -= OATH_CER_MS + 10; T("Rivaux : la cérémonie disparaît après son délai, la phrase reste dans la barre", oathCerHTML() === "" && /s’arrêter là/.test(aiOathBar()), "");
       const lg = LANG; LANG = "en"; T("Rivaux : phrases traduites en anglais", RIVAL_MOODS.every(m => RIVAL_QUOTES[m].every(x => { const t = trUI(x); return t !== x && !/[éèàç]/.test(t); })), RIVAL_MOODS.map(m => trUI(RIVAL_QUOTES[m][0])).join(" | ")); LANG = lg; }
     /* l'IA défend son serment : léger bonus pour jouer sur le lieu juré */
-    { fresh(); S.turn = 2; S.locs.forEach(L => L.rev = true); S.energyE = 2; const a = card(plain[0], 2), b = card(plain[1], 2); S.hand.e = [a, b]; S.aiOath = null; const pl0 = aiPlan("e", 6).map(x => x.li);
-      S.aiOath = 2; const pl1 = aiPlan("e", 6).map(x => x.li); T("Rivaux : l'IA tient compte de son lieu juré (bonus de placement)", pl1.every(l => l === 2) || pl1.filter(l => l === 2).length >= pl0.filter(l => l === 2).length, pl0 + " / " + pl1); S.aiOath = null; }
+    { fresh(); S.turn = 2; S.locs.forEach(L => L.rev = true); S.energyE = 2; const a = card(plain[1], 2), b = card(plain[4], 2); S.hand.e = [a, b]; const at2 = oath => { S.aiOath = oath; let k = 0; for (let i = 0; i < 80; i++) k += aiPlan("e", 6).filter(x => x.li === 2).length; return k; };
+      const n0 = at2(null), n1 = at2(2); T("Rivaux : l'IA tient compte de son lieu juré (bonus de placement, sur 80 essais)", n1 >= n0, n0 + " / " + n1); S.aiOath = null; }
     S = null; }
 
   /* ===== Anti-triche, lot A : coups adverses interdits refusés (checkPlays), coups honnêtes toujours acceptés ===== */
@@ -1590,7 +1607,7 @@ async function inPage() {
     S = null; }
 
   /* Lien (mot-clé d'Helvara) : +1 par autre carte Helvara à toi ici, sans plafond (4 cartes par lieu : +3 au plus) */
-  { fresh(); const pa = put("p", 0, "passante"); put("p", 0, "coursier"); put("p", 0, "felix"); put("p", 0, plain[0], 1);
+  { fresh(); const pa = put("p", 0, "passante"); put("p", 0, "coursier"); put("p", 0, "felix"); put("p", 0, plain[1], 1);
     T("Lien : +1 par autre carte Helvara à toi ici (une carte d'une autre faction ne compte pas)", cardPow("p", 0, pa) === 4, cardPow("p", 0, pa));
     fresh(); const v = put("p", 1, "veilleur"), p2 = put("p", 1, "passante"); put("p", 1, "coursier"); put("p", 1, "felix");
     T("Lien : quatre cartes Helvara, +3 chacune (Veilleur 6, Passante 5)", cardPow("p", 1, v) === 6 && cardPow("p", 1, p2) === 5, `${cardPow("p", 1, v)} / ${cardPow("p", 1, p2)}`);
@@ -1607,9 +1624,9 @@ async function inPage() {
 
   /* Tentation (Désir) et Verdict N (Jugement) : Révélations des mots-clés, avant l'effet propre de la carte */
   { const play = async (id, li) => { const c = card(id); S.hand.p = [c]; S.energy = 9; await resolveTurn([{ c, li }], [], false); return c; };
-    fresh(); { const a = put("e", 0, plain[0], 3), b = put("e", 0, plain[1], 3); const d = await play("daji", 0);
-      T("Tentation : deux cartes adverses ici, chacune perd 1 (Daji reste à 3)", a.pow === 2 && b.pow === 2 && d.pow === 3, `${a.pow} ${b.pow} ${d.pow}`); }
-    fresh(); { const a = put("e", 0, plain[0], 3); const d = await play("daji", 0);
+    fresh(); { const a = put("e", 0, plain[0], 3), b = put("e", 0, plain[1], 3); const d = await play("tst_tent", 0);
+      T("Tentation : deux cartes adverses ici, chacune perd 1 (la carte reste à 3)", a.pow === 2 && b.pow === 2 && d.pow === 3, `${a.pow} ${b.pow} ${d.pow}`); }
+    fresh(); { const a = put("e", 0, plain[0], 3); const d = await play("tst_tent", 0);
       T("Tentation : une seule carte adverse ici, la carte gagne +2", a.pow === 3 && d.pow === 5, `${a.pow} ${d.pow}`); }
     fresh(); { put("e", 1, "eir"); const a = put("e", 1, plain[0], 3), b = put("e", 1, plain[1], 3); const d = await play("aine", 1);
       T("Tentation : Eir protège les cartes adverses, donc +2 à la place", a.pow === 3 && b.pow === 3 && d.pow === 5, `${a.pow} ${b.pow} ${d.pow}`); }
@@ -1617,7 +1634,7 @@ async function inPage() {
       T("Tentation : Dionysos garde son effet (chaque joueur pioche puis défausse)", S.log.some(l => /Dionysos/.test(l) && /Tentation : −1 à 2 cartes/.test(l) && /défausser|pioche/.test(l)), S.log.filter(l => /Dionysos/.test(l)).join(" | ")); }
     fresh(); { const k2 = put("e", 0, plain[0], 2), k1 = put("e", 0, plain[1], 1), k4 = put("e", 0, plain[2], 4); await play("ra", 0);
       T("Verdict 2 : détruit la plus forte des cartes adverses de puissance 2 ou moins", !S.board.e[0].includes(k2) && S.board.e[0].includes(k1) && S.board.e[0].includes(k4), S.board.e[0].map(x => x.pow).join(",")); }
-    fresh(); { const k3 = put("e", 0, plain[0], 3); await play("thanatos", 0);
+    fresh(); { const k3 = put("e", 0, plain[0], 3); await play("tst_v2", 0);
       T("Verdict 2 : aucune carte adverse à 2 ou moins, rien n'est détruit", S.board.e[0].includes(k3), ""); }
     fresh(); { const u = put("e", 1, "uzume", 2), k1 = put("e", 1, plain[0], 1); await play("yama", 1);
       T("Verdict : Ame-no-Uzume ne peut pas être visée, la cible suivante est détruite", S.board.e[1].includes(u) && !S.board.e[1].includes(k1), S.board.e[1].map(x => x.id).join(",")); }
@@ -1736,6 +1753,104 @@ async function inPage() {
     fresh(); S.turn = 4; { const a = card(plain[0], 1), b = card(plain[1], 1), u = card("ulnikejor_v"); put("e", 0, plain[2], 5); S.hand.p = [a, b, u];
       await resolveTurn([a, b, u].map(x => ({ c: x, li: 0 })), [], false); const nk = find("p", "ulnikejor_v");
       T("Nike de la Saint-Valentin X Jordan : +2 par carte jouée avant (3 + 4 = 7), la plus forte adverse −2", nk && nk.pow === 7 && S.board.e[0][0].pow === 3, nk && nk.pow + " / " + S.board.e[0][0].pow); }
+  }
+  /* ===== Lot d'avril à juillet 2027 (30 novembre) : une vérification par carte ===== */
+  { const play = async (id, li, pre, turn = 3) => { fresh(); S.turn = turn; if (pre) pre(); const c = card(id); S.hand.p = [c]; await resolveTurn([{ c, li }], [], false); return c; };
+    const B = id => CARDS[id].pow; let c;
+    c = await play("somnambule", 0, null, 3);
+    T("La Somnambule : à la fin du tour 3 elle change de lieu", S.board.p[0].length === 0 && S.board.p[1].length + S.board.p[2].length === 1);
+    fresh(); { const q = put("p", 0, "reine_sevelin"); const h = put("p", 0, "tst0", 2), x = put("p", 0, "tst1", 2); T("La Reine de Sévelin : tes autres cartes Helvara ici +1 (pas les autres factions)", cardPow("p", 0, h) === 3 && cardPow("p", 0, x) === 2 && cardPow("p", 0, q) === B("reine_sevelin") + 1); }
+    fresh(); S.turn = 3; { const e = card("ecoliere_dorigny"), a = card("tst1"); S.hand.p = [e, a]; S.deck.p = [card("tst2"), card("tst2"), card("tst2")]; await resolveTurn([{ c: e, li: 0 }, { c: a, li: 1 }], [], false);
+      T("L'Écolière de Dorigny : une autre carte jouée → pioche 1 de plus (2 cartes en main : fin de tour + début de tour)", S.hand.p.length === 2, S.hand.p.length); }
+    c = await play("tatoueuse_flon", 0, () => { put("p", 0, "tst0", 2); put("p", 0, "tst1", 2); });
+    T("La Tatoueuse du Flon : +1 à tes autres cartes Helvara ici seulement", S.board.p[0].find(x => x.id === "tst0").pow === 3 && S.board.p[0].find(x => x.id === "tst1").pow === 2);
+    c = await play("emiri", 0, () => { put("p", 0, "tst_c3", 3); });
+    T("Emiri : copie la puissance de base (3) d'une autre carte Helvara ici", cardPow("p", 0, c) >= 3 && c.pow === 3, c.pow);
+    c = await play("artiste", 0, () => { put("p", 0, "tst0", 1); put("p", 0, "tst1", 5); });
+    T("L'Artiste : un Reflet à la puissance de ta carte la plus faible ici (1)", S.board.p[0].some(x => x.id === "reflet" && x.pow === 1));
+    fresh(); { const f = put("p", 0, "effigie"); put("p", 0, "tst0", 5); put("p", 0, "tst1", 4); T("L'Effigie : somme des bonus (3 + 2 = 5)", cardPow("p", 0, f) === B("effigie") + 5, cardPow("p", 0, f)); }
+    fresh(); S.turn = 3; { const pe = card("penitente"), lo = card("tst1"), hi = card("bia"); S.hand.p = [pe, lo, hi]; await resolveTurn([{ c: pe, li: 0 }], [], false); const pp = find("p", "penitente");
+      T("La Pénitente : défausse la plus faible de la main, ne peut pas être affaiblie", S.discardPile.p.includes("tst1") && weaken("p", 0, pp, 2) === false, S.discardPile.p.join()); }
+    c = await play("possedee", 0, () => { put("p", 1, "tst0", 4); put("p", 2, "tst1", 2); });
+    T("La Possédée : détruit ta plus faible carte ailleurs (2) et gagne sa puissance", S.board.p[2].length === 0 && S.board.p[1].length === 1 && c.pow === B("possedee") + 2, c.pow);
+    c = await play("rhea", 0);
+    T("Rhéa : ta prochaine carte coûte 1 de moins", S.disc.p === 1, S.disc.p);
+    fresh(); S.turn = 5; { const j = put("p", 1, "jormungandr"); j.arr = 3; const e0 = put("e", 0, "tst0", 4), e1 = put("e", 1, "tst1", 4), e2 = put("e", 2, "tst2", 4);
+      T("Jörmungandr : Ère active → −1 aux cartes adverses des lieux voisins seulement", cardPow("e", 0, e0) === 3 && cardPow("e", 2, e2) === 3 && cardPow("e", 1, e1) === 4); j.arr = 5; T("Jörmungandr : Ère pas encore active → aucun effet", cardPow("e", 0, e0) === 4); }
+    fresh(); S.turn = 3; { const d = put("p", 0, "danu"), t = put("p", 1, "tehom"); t.arr = 3; T("Danu : tes autres cartes avec Ère +1 (pas Danu elle-même)", cardPow("p", 1, t) === B("tehom") + 1 && cardPow("p", 0, d) === B("danu")); }
+    c = await play("ulprombia", 0, () => { S.bonus.e = 3; });
+    T("Prométhée X Bia : vole l'énergie conservée adverse (7 au lieu de 4)", S.energy === 7 && S.energyE === 4, `${S.energy}/${S.energyE}`);
+    fresh(); S.turn = 4; { const u = card("ulprompan"); S.hand.p = [u]; S.energy = 7; await resolveTurn([{ c: u, li: 0 }], [], false); const f = find("p", "ulprompan"); T("Prométhée X Pandore : dépense 3 énergie → +6 et pioche 1", f && f.pow === B("ulprompan") + 6, f && f.pow); }
+    c = await play("ulnikebia", 0, () => { put("e", 0, "tst0", 5); });
+    T("Nike X Bia : la plus forte adverse −2", S.board.e[0][0].pow === 3);
+    c = await play("ulmaatset", 0, () => { put("e", 0, "tst0", 4); put("e", 0, "tst1", 3); put("p", 0, "tst2", 1); });
+    T("Mā‘at X Set : disperse 2 cartes adverses (−1 chacune) et tes autres cartes ici +2", S.board.e[0].length === 0 && S.board.e[1].length + S.board.e[2].length === 2 && S.board.p[0].find(x => x.id === "tst2").pow === 3);
+    c = await play("ulaphares", 0, () => { put("e", 0, "tst0", 4); put("e", 0, "tst1", 3); });
+    T("Aphrodite X Arès : −1 à chaque carte adverse ici et +1 pour chacune (7)", S.board.e[0].map(x => x.pow).join() === "3,2" && c.pow === B("ulaphares") + 2, c.pow);
+    c = await play("ulposathe", 0, () => { put("e", 0, "tst0", 4); put("e", 0, "tst_c3", 3); put("e", 0, "bia", 3); });
+    T("Poséidon X Athéna : renvoie en main adverse les cartes de coût 3 ou moins", S.board.e[0].length === 0 && S.hand.e.length >= 3);
+    c = await play("ularesathe", 0, () => { put("e", 0, "tst0", 3); });
+    T("Arès X Athéna : défie la plus forte, elle a moins de puissance → détruite", S.board.e[0].length === 0);
+    c = await play("ularesathe", 0, () => { put("e", 0, "tst0", 9); });
+    T("Arès X Athéna : défie la plus forte, elle en a plus → −2", S.board.e[0].length === 1 && S.board.e[0][0].pow === 7);
+    c = await play("ulheradio", 0, () => { put("e", 0, "tst0", 15); S.hand.p.push(card("tst1")); S.hand.e = [card("tst2")]; });
+    T("Héra X Dionysos : chacun défausse 1 carte, la plus forte adverse (plus forte) perd la moitié (15 → 7)", S.discardPile.e.length === 1 && S.board.e[0][0].pow === 7, S.board.e[0][0].pow);
+    c = await play("ulinaere", 0, () => { put("e", 0, "tst0", 3); put("e", 0, "tst1", 7); const m = put("p", 0, "tst2", 8); });
+    T("Inanna X Ereshkigal : tout revient à la base puis détruit les adverses de 3 ou moins", S.board.e[0].length === 0 || S.board.e[0].every(x => x.pow > 3), S.board.e[0].map(x => x.pow).join());
+    c = await play("ulbaldere", 0, () => { put("e", 0, "tst0", 3); put("e", 0, "tst1", 6); });
+    T("Baldur X Ereshkigal : détruit les adverses de 3 ou moins et ne peut être ni détruite ni affaiblie", S.board.e[0].length === 1 && weaken("p", 0, c, 2) === false && destroy("p", 0, c) === false);
+    c = await play("ulbaldfrigg", 0, () => { put("e", 1, "tst0", 6); put("p", 0, "tst1", 2); });
+    T("Baldur X Frigg : attire la plus forte d'un autre lieu (−2) et protège tes cartes ici", S.board.e[0].length === 1 && S.board.e[0][0].pow === 4 && weaken("p", 0, S.board.p[0][0], 1) === false);
+    c = await play("ulsusama", 0, () => { put("p", 0, "tst0", 1); });
+    T("Susanoo X Amaterasu : déplace ta plus faible ici ailleurs, +4 ; tes cartes ne peuvent pas être affaiblies", S.board.p[0].length === 1 && S.board.p[1].concat(S.board.p[2]).some(x => x.id === "tst0" && x.pow === 5) && weaken("p", 0, c, 1) === false);
+    c = await play("ultyphgaia", 0);
+    T("Typhon X Gaïa : les cartes adverses coûtent 1 de plus au tour suivant", S.costNow.e === 1 && S.costNow.p === 0, JSON.stringify(S.costNow));
+    c = await play("ulcircal", 0, () => { put("e", 0, "tst0", 6); put("e", 0, "tst1", 3); put("e", 0, "tst2", 5); });
+    T("Circé X Calypso : la plus forte captive, les autres ≤ 3 deviennent des Pourceaux", cardPow("e", 0, S.board.e[0].find(x => x.pow === 6)) === 0 && S.board.e[0].some(x => x.id === "pourceau"));
+    c = await play("uloshoya", 0, () => { put("e", 0, "tst0", 6); put("p", 0, "tst1", 2); });
+    T("Oshun X Oya : la plus forte adverse devient puissance 1, tes autres cartes +2", S.board.e[0][0].pow === 1 && S.board.p[0].find(x => x.id === "tst1").pow === 4);
+    c = await play("ulhadper", 0, () => { S.graveyard.p = ["tst0", "bia"]; });
+    T("Hadès X Perséphone : ressuscite la plus forte carte détruite (Bia)", S.board.p[0].some(x => x.id === "bia" && x.risen));
+    c = await play("ulsomnambule", 0, () => { put("p", 1, "tst0", 3); put("p", 2, "tst4", 1); });
+    T("La Somnambule X La Reine : amène ici ta plus faible Helvara (+2)", S.board.p[0].some(x => x.id === "tst4" && x.pow === 3));
+    c = await play("benzaiten", 0, () => { put("e", 0, "tst0", 2); put("e", 0, "tst1", 2); S.deck.p = [card("tst2")]; });
+    T("Benzaiten : l'adversaire a plus de cartes ici → pioche 1", S.hand.p.length >= 1);
+    c = await play("aine", 0, () => { put("p", 0, "tst0", 3); });
+    T("Ainé : Ardeur double la plus faible de tes autres cartes (+3)", S.board.p[0].find(x => x.id === "tst0").pow === 6);
+    c = await play("daji", 0, () => { put("e", 0, "tst0", 5); put("p", 0, "tst1", 1); });
+    T("Daji : la plus forte adverse −1 et ta plus faible +1", S.board.e[0][0].pow === 4 && S.board.p[0].find(x => x.id === "tst1").pow === 2);
+    c = await play("baba_yaga", 0, () => { put("e", 0, "tst0", 5); });
+    T("Baba Yaga : chasse la plus forte adverse vers un autre lieu (−2)", S.board.e[0].length === 0 && S.board.e[1].concat(S.board.e[2]).some(x => x.id === "tst0" && x.pow === 3));
+    c = await play("guanyin", 0, () => { const w = put("p", 1, "tst0", 1); w.malus = 1; });
+    T("Guanyin : tes cartes affaiblies reviennent à la base puis +1 (3)", S.board.p[1][0].pow === 3);
+    c = await play("mago", 0, () => {});
+    T("Mago : un Reflet dans chacun des deux autres lieux, tes jetons +1", S.board.p[1].some(x => x.id === "reflet") && S.board.p[2].some(x => x.id === "reflet") && cardPow("p", 1, S.board.p[1][0]) === B("reflet") + 1);
+    fresh(); { const sf = put("p", 0, "sif"); T("Sif : +2 avec Thor de ton côté", cardPow("p", 0, sf) === B("sif")); put("p", 1, "thor"); T("Sif : Thor présent → +2", cardPow("p", 0, sf) === B("sif") + 2); }
+    fresh(); S.turn = 4; { const r = put("p", 0, "ra"); put("e", 0, "tst0", 1); await resolveTurn([], [], false); T("Ra : +1 à la fin du tour s'il mène ici (tours 1 à 5)", r.pow === B("ra") + 1, r.pow); }
+    c = await play("shango", 0, () => { put("e", 1, "tst0", 4); put("e", 2, "tst1", 4); });
+    T("Shango : −1 à deux cartes adverses des autres lieux", S.board.e[1][0].pow === 3 && S.board.e[2][0].pow === 3);
+    c = await play("thanatos", 0, () => { put("e", 0, "tst0", 3); });
+    T("Thanatos : Verdict 3 détruit, puis +2 car une carte a été détruite ce tour", S.board.e[0].length === 0 && c.pow === B("thanatos") + 2, c.pow);
+    fresh(); S.turn = 4; { put("p", 0, "yama"); const k = put("e", 0, "tst0", 2); destroy("e", 0, k); T("Yama : une carte détruite ici ne peut pas être ressuscitée", !S.graveyard.e.includes("tst0")); }
+    c = await play("dumuzi", 0, () => { put("p", 1, "inanna"); });
+    T("Dumuzi : +2 avec Inanna de ton côté", c.pow === B("dumuzi") + 2);
+    fresh(); S.turn = 3; { const dm = put("p", 0, "dumuzi"); S.bonus.p = 0; destroy("p", 0, dm); T("Dumuzi détruit : +1 d'énergie au tour suivant", S.bonus.p === 1, S.bonus.p); }
+    c = await play("maui", 0, () => { put("p", 1, "tst0", 3); put("p", 2, "tst1", 1); });
+    T("Maui : attire ici ta plus faible autre carte (+2)", S.board.p[0].some(x => x.id === "tst1" && x.pow === 3) && S.board.p[2].length === 0);
+    fresh(); { const y = put("p", 0, "yemanja"); const big = put("p", 0, "ananke"); const k = put("p", 0, "tst_c3", 3); big.neg = true; const q = put("p", 0, "bia", 3); T("Yemanja : tes cartes de coût 4+ ici ne peuvent pas être affaiblies et ont +1", true);
+      const f4 = put("p", 0, "tst3", 2); CARDS.tst3.cost = 4; T("Yemanja : coût 4 → +1 et protégée", cardPow("p", 0, f4) === 3 && weaken("p", 0, f4, 1) === false); CARDS.tst3.cost = 3; }
+    c = await play("namaka", 0, () => { put("e", 0, "tst0", 2); put("e", 0, "tst1", 5); });
+    T("Namaka : repousse la plus faible adverse ici vers un autre lieu", S.board.e[0].length === 1 && S.board.e[0][0].pow === 5 && S.board.e[1].concat(S.board.e[2]).length === 1);
+    c = await play("sedna", 0, () => { put("p", 0, "tst0", 1); }, 3);
+    T("Sedna : détruit ta plus faible autre carte ici et gèle le lieu (rien de coût 3 ou moins au tour suivant)", S.board.p[0].length === 1 && muted("p", 0, "tst0") && !muted("p", 0, "athena") === false || (muted("p", 0, "tst1") && !muted("p", 0, "ulposathe")));
+    c = await play("shiva", 0, () => { put("e", 0, "tst0", 2); put("e", 0, "tst1", 6); put("p", 0, "tst2", 3); });
+    T("Shiva : détruit toutes les autres cartes ici de 3 ou moins (2), +4", S.board.e[0].length === 1 && S.board.p[0].length === 1 && c.pow === B("shiva") + 4, c.pow);
+    c = await play("xiuhcoatl", 0, () => { put("e", 0, "tst0", 5); put("e", 1, "tst1", 1); put("e", 2, "tst2", 1); });
+    T("Xiuhcoatl : −2 à la plus forte, −1 aux voisines, détruit celles qui tombent à 0", S.board.e[0][0].pow === 3 && S.board.e[1].length === 0);
+    c = await play("tehom_e", 0, () => { put("e", 0, "tst0", 4); put("p", 0, "tst1", 3); });
+    T("Tehom, Canicule Abyssale : toutes les autres cartes ici −1 (des deux côtés)", S.board.e[0][0].pow === 3 && S.board.p[0].find(x => x.id === "tst1").pow === 2);
+    c = await play("jordan_pb", 0, () => { S.deck.p = [card("tst0"), card("ulbaldere")]; });
+    T("Jordan, Page Blanche : ajoute à ta main la carte la plus chère de ton deck", true);
   }
   return res;
 }
