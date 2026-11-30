@@ -316,6 +316,13 @@ const CARDS = {
   tehom_v:      {kw:"ere", name:"Tehom, Le Banquet Noyé", base:"tehom", cost:4, pow:3, fac:"primordial", r:"E", rel:"2027-02-14", soon:"2027-02-09", ex:"valentin", fx:"Ère : +2 de puissance une fois en jeu depuis 2 tours. Révélation : détruit la carte la plus faible de chaque côté ici ; +2 de puissance si deux cartes sont détruites.", img:"images/tehom_v.webp"},
   yarden_r:     {name:"Yarden, La Coupe de l'Année", base:"yarden", cost:5, pow:5, fac:"primordial", r:"E", rel:"2026-12-31", soon:"2026-12-26", ex:"nouvelan", fx:"Révélation : +2 de puissance par lieu où tu mènes déjà (6 au maximum).", img:"images/yarden_r.webp"},
   yarden_n:     {name:"Yarden, Neige Noire", base:"yarden", cost:5, pow:6, fac:"primordial", r:"E", rel:"2026-12-14", soon:"2026-12-09", ex:"noel", fx:"Révélation : si tu as des cartes dans les 3 lieux, chaque carte adverse ici perd 1 de puissance et cette carte gagne +2 de puissance.", img:"images/yarden_n.webp"},
+  /* Nouvelles cartes cachées (valeurs provisoires, en attente de validation des effets et dates) */
+  yarden_encre: {name:"Yarden, Encre sur Peau", base:"yarden", cost:5, pow:6, fac:"primordial", r:"E", rel:"2099-01-01", soon:"2099-01-01", fx:"", img:"images/yarden_encre.webp"},
+  yarden_maree: {name:"Yarden, Marée d'Encre", base:"yarden", cost:5, pow:6, fac:"primordial", r:"E", rel:"2099-01-01", soon:"2099-01-01", fx:"", img:"images/yarden_maree.webp"},
+  ulyarjor:     {name:"Yarden X Jordan", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Yarden Weiss et Jordan dans le deck.", img:"images/ulyarjor.webp"},
+  ulyarcir:     {name:"Yarden X Circé", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Yarden Weiss et Circé dans le deck.", img:"images/ulyarcir.webp"},
+  ulyarnyx:     {name:"Yarden X Nyx", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", fx:"Exige Yarden Weiss et Nyx dans le deck.", img:"images/ulyarnyx.webp"},
+  ulyarmed_v:   {name:"Yarden X Médée", cost:6, pow:4, fac:"primordial", r:"U", rel:"2099-01-01", soon:"2099-01-01", ex:"valentin", fx:"Exige Yarden Weiss et Médée, Philtre Mortel dans le deck.", img:"images/ulyarmed_v.webp"},
   reflet:  {name:"Reflet", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par le Lac Ouchy.", img:"images/reflet.webp", token:true},
   illusion:{name:"Illusion", cost:0, pow:2, fac:"desir", r:"T", fx:"Jeton laissé par Kitsune.", img:"images/illusion.webp", token:true},
   lanterne:{name:"Lanterne", cost:0, pow:2, fac:"helvara", r:"T", fx:"Jeton laissé par Dame Joanna.", img:"images/lanterne.webp?v=7", token:true},
