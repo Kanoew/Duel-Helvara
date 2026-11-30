@@ -115,18 +115,29 @@ async function inPage() {
     T("Quêtes : les grandes quêtes varient (au moins 6 sortes sur 60 jours) et le personnage de « Gagne avec… » change", kinds >= 6 && chars >= 2, { kinds, chars });
     T("Quêtes : même tirage pour un même jour", a1 === a2);
     P.q = keep; P.owned = own; }
-  /* 6 quinquies. Secondes ultra-légendaires de faction (Jordan, 18 octobre) : même compteur, 150 parties au total, une seule par faction */
-  { const sec = ["ymir", "nammu"], facs = sec.map(id => ULof(id).fac), keepFj = P.fj, keepOwned = P.owned, keepSoon = sec.map(id => CARDS[id].soon), keepRel = sec.map(id => CARDS[id].rel);
-    T("Secondes UL de faction : Ymir Primordial, Nammu Helvara (Marduk est devenu légendaire le 23 octobre), seuil 150, ultra-légendaires cachées", sec.every((id, i) => ULof(id).quest.n === 150 && ULof(id).fac === CARDS[id].fac && CARDS[id].r === "U" && !REL(id)) && facs.join() === "primordial,helvara", facs);
-    T("Secondes UL de faction : au plus une seconde par faction, une seule première par faction", new Set(facs).size === 2 && ["jugement", "primordial", "desir", "helvara"].every(f => ULS.filter(u => u.quest && u.quest.k === f && u.quest.n === 50).length === 1));
-    P.owned = []; P.fj = Object.assign({}, P.fj, { primordial: 100 });
-    T("Secondes UL de faction : à 100 parties, Ananké est gagnée et pas Ymir", ulEarned(ULof("ananke")) && !ulEarned(ULof("ymir")));
-    P.fj.primordial = 150; T("Secondes UL de faction : à 150 parties au total, Ymir est gagnée", ulEarned(ULof("ymir")));
-    P.fj.primordial = 100; sec.forEach(id => { CARDS[id].rel = "2000-01-01"; CARDS[id].soon = "2000-01-01"; });
-    const j = journalHTML(); T("Journal des factions : une ligne de plus par seconde UL annoncée (Primordial 100/150), rien avant son annonce (+ la ligne de quête de Noël d'Ananké, visible en décembre)", (j.match(/class="fjrow"/g) || []).length === 7 && /100\/150/.test(j) && /seconde ultra-légendaire/.test(j), (j.match(/class="fjrow"/g) || []).length);
-    sec.forEach((id, i) => { CARDS[id].rel = keepRel[i]; CARDS[id].soon = keepSoon[i]; }); const j2 = journalHTML();
-    T("Journal des factions : secondes UL cachées, le Journal garde ses 4 lignes (+ la quête de Noël d'Ananké en décembre)", (j2.match(/class="fjrow"/g) || []).length === 5 && !/150/.test(j2), (j2.match(/class="fjrow"/g) || []).length);
-    P.fj = keepFj; P.owned = keepOwned; }
+  /* 6 quinquies. Une seule ultra-légendaire de faction par faction ; Ymir et Nammu sont des légendaires ; quêtes de variantes : 25 parties avec la carte de base (Jordan, 30 novembre) */
+  { T("Ymir et Nammu : légendaires ordinaires (pas d'entrée ULS, plus de seconde UL de faction)", ["ymir", "nammu"].every(id => CARDS[id].r === "L" && !ULof(id)) && ULS.filter(u => u.quest && u.quest.n === 150).length === 0);
+    const vs = ["hedone_v", "hedone_n", "hedone_p", "ananke_p", "nike_p", "source_e", "source_h"];
+    T("Variantes de fête d'ultra-légendaires de faction : 25 parties avec la carte de base", vs.every(id => ULof(id) && ULof(id).quest.n === 25 && VARQ.some(q => q.u === id && q.k === ULof(id).quest.k)), vs.filter(id => !ULof(id)).join());
+    T("Une seule ultra-légendaire de faction sans variante par faction", ["jugement", "primordial", "desir", "helvara"].every(f => ULS.filter(u => u.fac === f && u.quest && u.quest.n === 50).length === 1));
+    { const keep = window.__today, kfj = P.fj; P.fj = {};
+      window.__today = "2027-02-10"; S.tut = false; quiet = false; P.q = P.q || {}; const deck = ["hedone", "tst0", "tst1", "tst2", "tst3", "tst4", "tst5", "tst6"];
+      fjCount(deck); T("Quête de variante : une partie avec Hédoné en février compte pour la variante Saint-Valentin", fjGet("hedonev") === 1 && fjGet("hedonep") === 0 && fjGet("anankev") === 0, JSON.stringify(P.fj));
+      window.__today = "2027-03-20"; fjCount(deck); T("Quête de variante : en fenêtre de Pâques, elle compte pour Hédoné de Pâques", fjGet("hedonep") === 1 && fjGet("hedonev") === 1, JSON.stringify(P.fj));
+      window.__today = "2027-05-10"; fjCount(deck); T("Quête de variante : hors fenêtre, rien ne compte", fjGet("hedonep") === 1 && fjGet("hedonev") === 1);
+      window.__today = keep; P.fj = kfj; quiet = true; }
+    fresh(); S.turn = 3; { const h = put("p", 0, "hedone_v"), f = put("e", 1, "tst0", 2); await resolveTurn([], [], false);
+      T("Hédoné de Saint-Valentin : même effet qu'Hédoné (attire et charme la plus faible d'un autre lieu)", S.board.e[0].includes(f) && f.charm === "p" && h.hed === 1, `${S.board.e[0].length} ${f.charm} ${h.hed}`); }
+    fresh(); { const a = put("p", 0, "ananke_p"); T("Ananké de Pâques : Fatalité comme Ananké", fated(a) && isAnk(a)); }
+    fresh(); S.turn = 4; { const x = card("tst0", 1), n = card("nike_p"); S.hand.p = [x, n]; await resolveTurn([{ c: x, li: 0 }, { c: n, li: 0 }], [], false); const nk = find("p", "nike_p");
+      T("Nike, Fabergé Impérial : même effet que Nike (+2 par carte jouée avant elle)", nk && nk.pow === CARDS.nike_p.pow + 2, nk && nk.pow); }
+    fresh(); S.turn = 3; { put("p", 0, "source_e"); const t = card("tatoueuse_flon"); S.hand.p = [t]; put("p", 0, "tst0", 2); await resolveTurn([{ c: t, li: 0 }], [], false);
+      T("La Source, Nuit de Canicule : double la Révélation d'une autre carte Helvara jouée ici (La Tatoueuse : +2 au lieu de +1)", S.board.p[0].find(x => x.id === "tst0").pow === 4, S.board.p[0].find(x => x.id === "tst0").pow); }
+    fresh(); S.turn = 3; { const y = put("p", 0, "ymir"); destroy("p", 0, y); T("Ymir : détruit, il laisse un Cendreux de puissance 3 dans chaque lieu où il reste de la place", [0, 1, 2].every(i => S.board.p[i].some(x => x.id === "cendreux" && x.pow === 3)), S.board.p.map(c => c.length).join()); }
+    fresh(); S.turn = 5; { const y = put("p", 0, "ymir"); y.arr = 3; T("Ymir : Ère à +3 (6 + 3, + 2 du lieu « tour » pour une puissance de base 5 ou plus = 11)", cardPow("p", 0, y) === 11, cardPow("p", 0, y)); }
+    fresh(); S.turn = 3; { const n = card("nammu"); S.hand.p = [n]; await resolveTurn([{ c: n, li: 0 }], [], false); const nm2 = find("p", "nammu");
+      T("Nammu : un Reflet de puissance 3 dans chaque autre lieu, +1 par autre carte ou jeton Helvara (+2 → 6)", S.board.p[1].some(x => x.id === "reflet" && x.pow === 3) && S.board.p[2].some(x => x.id === "reflet") && cardPow("p", 0, nm2) === CARDS.nammu.pow + 2 + 2 /* lieu « tour » : +2 pour une puissance de base 5 ou plus (non : 4) */ - 2, cardPow("p", 0, nm2)); }
+  }
   /* 7. Ouverture de paquet « Le Tirage » : vrai achat, Passer, fermeture, rachat */
   { const tick = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms = 8000) => { const t0 = Date.now(); while(Date.now() - t0 < ms){ if(f()) return true; await tick(40); } return false; };
     const $ = s => document.querySelector(s);
@@ -1531,8 +1542,8 @@ async function inPage() {
       S.oathCer.at -= OATH_CER_MS + 10; T("Rivaux : la cérémonie disparaît après son délai, la phrase reste dans la barre", oathCerHTML() === "" && /s’arrêter là/.test(aiOathBar()), "");
       const lg = LANG; LANG = "en"; T("Rivaux : phrases traduites en anglais", RIVAL_MOODS.every(m => RIVAL_QUOTES[m].every(x => { const t = trUI(x); return t !== x && !/[éèàç]/.test(t); })), RIVAL_MOODS.map(m => trUI(RIVAL_QUOTES[m][0])).join(" | ")); LANG = lg; }
     /* l'IA défend son serment : léger bonus pour jouer sur le lieu juré */
-    { fresh(); S.turn = 2; S.locs.forEach(L => L.rev = true); S.energyE = 2; const a = card(plain[1], 2), b = card(plain[4], 2); S.hand.e = [a, b]; S.aiOath = null; const pl0 = aiPlan("e", 6).map(x => x.li);
-      S.aiOath = 2; const pl1 = aiPlan("e", 6).map(x => x.li); T("Rivaux : l'IA tient compte de son lieu juré (bonus de placement)", pl1.every(l => l === 2) || pl1.filter(l => l === 2).length >= pl0.filter(l => l === 2).length, pl0 + " / " + pl1); S.aiOath = null; }
+    { fresh(); S.turn = 2; S.locs.forEach(L => L.rev = true); S.energyE = 2; const a = card(plain[1], 2), b = card(plain[4], 2); S.hand.e = [a, b]; const at2 = oath => { S.aiOath = oath; let k = 0; for (let i = 0; i < 80; i++) k += aiPlan("e", 6).filter(x => x.li === 2).length; return k; };
+      const n0 = at2(null), n1 = at2(2); T("Rivaux : l'IA tient compte de son lieu juré (bonus de placement, sur 80 essais)", n1 >= n0, n0 + " / " + n1); S.aiOath = null; }
     S = null; }
 
   /* ===== Anti-triche, lot A : coups adverses interdits refusés (checkPlays), coups honnêtes toujours acceptés ===== */

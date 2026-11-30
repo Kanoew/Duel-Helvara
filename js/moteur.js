@@ -383,6 +383,8 @@ function cardPow(s,li,c){
     if(eid(c)==="sif" && onSide(s,"thor")) p+=2;
     if(d.kw==="ere") for(let i=0;i<3;i++) for(const o of S.board[s][i]) if(o!==c&&live(o)&&eid(o)==="danu") p+=1;   /* Danu : tes autres cartes avec Ère */
     if(eid(c)==="effigie"){ let b=0; for(const o of S.board[s][li]) if(o!==c&&o.rev&&eid(o)!=="effigie") b+=Math.max(0,o.pow-CARDS[o.id].pow); p+=Math.min(8,b); }   /* L'Effigie : la somme des bonus de tes autres cartes ici */
+    if(eid(c)==="nammu"){ let n=0; for(const col of S.board[s]) for(const o of col) if(o!==c&&o.rev&&CARDS[o.id].fac==="helvara") n++; p+=Math.min(6,n); }   /* Nammu : +1 par autre carte ou jeton Helvara de ton côté, dans les 3 lieux (+6 au plus) */
+    if(eid(c)==="ymir"&&c.arr!=null&&S.turn>=c.arr+2) p+=1;   /* Ymir : Ère à +3 (le mot-clé donne +2) */
     if(eid(c)==="ulsomnambule"){ let n=0; for(const col of S.board[s]) for(const o of col) if(o!==c&&o.rev&&CARDS[o.id].fac==="helvara"&&!CARDS[o.id].token) n++; p+=Math.min(5,n); }
     if(eid(c)==="freyr" && hasHere(s,li,"freya")) p+=2;
     if(eid(c)==="tsukuyomi" && S.board[s][li].some(x=>x!==c&&x.rev&&CARDS[x.id].fac==="jugement")) p+=2;
@@ -458,7 +460,8 @@ function bury(s,c){ piles(); if(real(c)) S.graveyard[s].push(c.id);
 /* Apophis : les effets de fin de tour des cartes adverses ici se déclenchent pour elle. eot(id) liste les déclenchements de fin de tour de la carte `id` :
    {s0,c0} = la carte d'origine (ses conditions, ses compteurs), {s,c} = la source de l'effet (la carte elle-même, ou Apophis si un Apophis adverse est dans son lieu). Un déclenchement détourné ne l'est qu'une fois. */
 const apoOf=(s,li)=>S.board[opp(s)][li].find(x=>live(x)&&eid(x)==="apophis")||null;
-function eot(id,first="p"){ const out=[]; for(const s0 of [first,opp(first)]) for(let li=0;li<3;li++) for(const c0 of S.board[s0][li].slice()) if(live(c0)&&eid(c0)===id){ const a=apoOf(s0,li); out.push(a?{s0,li,c0,s:opp(s0),c:a}:{s0,li,c0,s:s0,c:c0}); } return out; }
+const HED_IDS=["hedone","hedone_v","hedone_n","hedone_p"], SRC_IDS=["source","source_e","source_h"];   /* Hédoné et La Source : même carte, autres illustrations (variantes de fête) */
+function eot(id,first="p"){ const ids=[].concat(id), out=[]; for(const s0 of [first,opp(first)]) for(let li=0;li<3;li++) for(const c0 of S.board[s0][li].slice()) if(live(c0)&&ids.includes(eid(c0))){ const a=apoOf(s0,li); out.push(a?{s0,li,c0,s:opp(s0),c:a}:{s0,li,c0,s:s0,c:c0}); } return out; }
 /* Qetesh du Nouvel An, minuit : la carte adverse la plus forte ici de puissance 5 ou moins (lue maintenant) est charmée (renvoie la cible ou null) */
 function midnightCharm(s,li,c){
   const o=opp(s);
@@ -469,7 +472,7 @@ function midnightCharm(s,li,c){
    Les cartes insaisissables (Ananké, Uzume) ne sont jamais attirées ; égalité de puissance : gPick. `first` fixe l'ordre des deux camps (identique chez les deux joueurs en duel). */
 function hedoneTurn(first){
   let n=0;
-  for(const {s,li,c0,c:h} of eot("hedone",first)){
+  for(const {s,li,c0,c:h} of eot(HED_IDS,first)){
     if((c0.hed||0)>=2||S.locs[li].locked||!S.board[s][li].includes(h)) continue;
     const o=opp(s); if(S.board[o][li].length>=capOf(o,li)) continue;
     const pool=[]; for(let i=0;i<3;i++) if(i!==li) for(const x of S.board[o][i]) if(x.rev&&!untargetable(s,o,x)&&!fated(x)&&!charmOf(x)) pool.push([i,x,cardPow(o,i,x)]);
@@ -522,6 +525,7 @@ function kamaBack(s,c){ if(eid(c)!=="kama"||!live(c)||S.hand[s].length>=7) retur
   S.hand[s].push(c); log(`Kama est détruit et revient dans la main (${who(s)})`); return true; }
 /* Quand une de tes cartes (hors jetons) est détruite : tes Kama gagnent +2 ; Belobog, s'il est dans ta main, entre gratuitement à sa place (une fois par tour) */
 function destroyedHook(s,li,c){ if(!real(c)) return;
+  if(eid(c)==="ymir"&&!c.neg){ let n=0; for(let i=0;i<3;i++) if(!S.locs[i].locked&&S.board[s][i].length<capOf(s,i)){ const k=mk("cendreux"); k.pow=3; k.rev=true; k.fresh=true; S.board[s][i].push(k); n++; } if(n) log(`Ymir laisse ${n} Cendreux (${who(s)})`); }
   if(eid(c)==="dumuzi"&&!c.neg&&S.turn<6){ S.bonus[s]+=1; log(`Dumuzi détruit : +1 d'énergie au tour suivant (${who(s)})`); }
   (S.lostT=S.lostT||{p:0,e:0})[s]=S.turn;   /* Fenrir : une carte alliée a été détruite ce tour-ci */
   for(const k of S.board[s][li]) if(k!==c&&live(k)&&eid(k)==="voyante_barbare"&&(k.bar||0)<2){ k.bar=(k.bar||0)+1; draw(s); log(`La Barmaid aux Squelettes · ${who(s)} pioche 1 carte`); sfx("buff"); }   /* deux déclenchements au maximum */
@@ -607,7 +611,7 @@ function reveal(s,li,c){
     if(n){ log(`Les Eaux d'Apsu · −1 à ${n} carte${n>1?"s":""} des lieux voisins (${who(s)})`); sfx("debuff"); } }
   if(!isAph(c)) (S.lastRev=S.lastRev||{p:null,e:null})[s]=c;   /* Aphrodite rejoue la dernière Révélation du tour */
   /* La Source : les Révélations de tes autres cartes Helvara jouées dans son lieu se déclenchent deux fois (si elle est déjà en jeu, révélée et sans effets annulés) */
-  if(CARDS[c.id].fac==="helvara"&&eid(c)!=="source"&&replayable(c)&&S.board[s][li].some(x=>x!==c&&eid(x)==="source"&&live(x))){
+  if(CARDS[c.id].fac==="helvara"&&!SRC_IDS.includes(eid(c))&&replayable(c)&&S.board[s][li].some(x=>x!==c&&SRC_IDS.includes(eid(x))&&live(x))){
     log(`La Source · Révélation de ${nm(c)} rejouée (${who(s)})`); replayFx(s,li,c); }
 }
 /* Aphrodite (de base) et Aphrodite X Yarden rejouent des Révélations et ne comptent pas pour Nike ; les variantes (Étoile de Noël, Coupe de Minuit) sont des cartes comme les autres pour Nike (22 octobre, Jordan) */
@@ -762,8 +766,8 @@ function revealFx(s,li,c,opts={}){
     case "bia": { const res=(S.bonus[o]||0)>0||((S.unspent&&S.unspent[o])>0&&S.board[o].some(col=>col.some(x=>live(x)&&eid(x)==="promethee")));
       if(res){ S.bonus[o]=0; if(S.biaBlock) S.biaBlock[o]=true; note="l'adversaire perd son énergie conservée"; snd="debuff"; }
       else { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,1)){ (t.mods=t.mods||[]).push({v:-1,src:"Bia"}); note=`−1 à ${nm(t)}`; snd="debuff"; } } break; }
-    case "ananke": case "ananke_r": case "ananke_v": note="Fatalité : ni détruite ni déplacée"; snd="legend"; break;   /* Apsu ne l'atteint que par sa propre Révélation, s'il est posé après elle (Jordan : « Révélation c'est Révélation ») */
-    case "nike": case "nike_v": { const pl=(S.turnPlays&&S.turnPlays[s])||[], ix=pl.indexOf(c), k=ix<0?0:pl.slice(0,ix).filter(x=>!isAph(x)).length; if(k) buffSelf(2*k);
+    case "ananke": case "ananke_r": case "ananke_v": case "ananke_p": note="Fatalité : ni détruite ni déplacée"; snd="legend"; break;   /* Apsu ne l'atteint que par sa propre Révélation, s'il est posé après elle (Jordan : « Révélation c'est Révélation ») */
+    case "nike": case "nike_v": case "nike_p": { const pl=(S.turnPlays&&S.turnPlays[s])||[], ix=pl.indexOf(c), k=ix<0?0:pl.slice(0,ix).filter(x=>!isAph(x)).length; if(k) buffSelf(2*k);
       /* l'Élan de la Victoire (20 novembre) : chacune des cartes jouées avant elle ce tour, encore en jeu, gagne +1 */
       if(ix>0){ let n=0; for(const x of pl.slice(0,ix)) if(!isAph(x)&&S.board[s].some(col=>col.includes(x))){ x.pow+=1; (x.mods=x.mods||[]).push({v:1,src:"Nike"}); n++; } if(n) note=(note?note+", ":"")+`+1 à ${n} carte${n>1?"s":""}`; }
       break; }
@@ -954,6 +958,7 @@ function revealFx(s,li,c,opts={}){
       for(let i=0;i<3;i++) if(Math.abs(i-li)===1) for(const x of S.board[o][i].slice()) if(x.rev&&!untargetable(s,o,x)) hit(o,i,x,1);
       if(n){ note=`−2 / −1 à ${n} carte${n>1?"s":""}`+(k?`, détruit ${k}`:""); snd="debuff"; } break; }
     case "tehom_e": { let n=0; for(const side of [s,o]) for(const x of S.board[side][li]) if(x!==c&&x.rev&&!(side===o&&untargetable(s,o,x))&&weaken(side,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Tehom"}); n++; } if(n){ note=`−1 à ${n} carte${n>1?"s":""}`; snd="debuff"; } break; }
+    case "nammu": { let n=0; for(let i=0;i<3;i++) if(i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i)){ const t=mk("reflet"); t.pow=3; t.rev=true; t.fresh=true; S.board[s][i].push(t); n++; } if(n) note=`${n} Reflet${n>1?"s":""}`; break; }
     case "kitsune": { const spots=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i));
       if(spots.length){ const i=gPick(spots); const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); note=`Illusion → ${LOCS[S.locs[i].id].name}`; } break; }
     case "freyr": S.bonus[s]+=1; note="+1 énergie au prochain tour"; break;
@@ -994,7 +999,7 @@ const DESTROYERS=new Set(["pakhet","anat","anubis","boucher","durga","ereshkigal
 const NEEDS_MATES=["susanoo","ulaph","oshun","tatoueur","comptable","bastet","anat","troll","tefnut"];
 /* Synergies connues de l'IA : [carte qui prépare, cartes qui en profitent, 1 si elles doivent partager le lieu] */
 const AI_PAIRS=[["yarden",["apsu","apsu_n","yarden_d"]],["freyr",["freya"],1],["freya",["freyr"],1],["ereshkigal",["nergal"]],["amaterasu",["susanoo"]],["marduk",["odin","lipdentelle"]],["izzy",["artemis"]],
-  ["thot",["costumes"]],["persephone",["eos","eos_r"]],["hecate",["medee","medee_h"]],["styx",["nike","nike_v","bia"]],["promethee",["pandore"]]];
+  ["thot",["costumes"]],["persephone",["eos","eos_r"]],["hecate",["medee","medee_h"]],["styx",["nike","nike_v","nike_p","bia"]],["promethee",["pandore"]]];
 const AI_PREP={}, AI_PAY={};
 for(const [a,bs,loc] of AI_PAIRS){ (AI_PREP[a]=AI_PREP[a]||[]).push(...bs); for(const x of bs) (AI_PAY[x]=AI_PAY[x]||[]).push({a,loc:!!loc}); }
 /* Cartes adverses qui visent la plus forte : l'IA évite alors de tout miser sur une seule grosse carte */
@@ -1120,11 +1125,11 @@ function aiPlan(me="e",tierOv){
       if(S.board[op][li].some(x=>live(x)&&x.id==="nemesis")) return null;
       /* 4/1, jamais au tour 6 : au tour 4 ou 5, là où l'adversaire a déjà beaucoup de puissance et peu de place pour poser un contre */
       const room=Math.max(0,capOf(op,li)-S.board[op][li].length); pow=op0[li]+opFut[li]*(room?0.6:0)+1; adj+=(S.turn>=4?2:-4)+(room<=0?3:room===1?1:-1); }
-    if(c.id==="hedone"){ /* 2 charmes (tours 5 et 6) si elle est posée au tour 5 au plus tard ; il faut de la place chez l'adversaire ici et des cartes adverses ailleurs */
+    if(HED_IDS.includes(c.id)){ /* 2 charmes (tours 5 et 6) si elle est posée au tour 5 au plus tard ; il faut de la place chez l'adversaire ici et des cartes adverses ailleurs */
       const room=capOf(op,li)-S.board[op][li].length, others=[0,1,2].some(i=>i!==li&&S.board[op][i].some(x=>x.rev));
       const n=Math.min(2,7-S.turn); if(room>0&&others) pow+=2.5*n+(room>=2?1:0); else adj-=2;
       if(S.turn<=5) adj+=1; }
-    if(c.id==="source"){ /* ses effets doublent les Révélations des autres cartes Helvara posées APRÈS elle ici (ce tour ou plus tard) */
+    if(SRC_IDS.includes(c.id)){ /* ses effets doublent les Révélations des autres cartes Helvara posées APRÈS elle ici (ce tour ou plus tard) */
       const withFx=x=>x!==c&&CARDS[x.id].fac==="helvara"&&/Révélation/.test(CARDS[x.id].fx||"");
       const n=hand.filter(withFx).length; adj+=Math.min(4,1.5*n)+(S.turn<=4?1:-1); }
     if(c.id==="pandore") pow+=2*Math.max(0,ctx.en-cost);   /* jouée en dernier : elle dépense tout ce qui reste */
@@ -1242,7 +1247,7 @@ function aiPlan(me="e",tierOv){
       if(keep.turn<6) for(const {c,li} of plays) if(c.id==="qetesh_r"){ const x=S.board[me][li].find(y=>y.uid===c.uid); if(x&&live(x)) midnightCharm(me,li,x); }
       out={m:[0,1,2].map(li=>total(me,li)),o:[0,1,2].map(li=>total(op,li)),inv:[0,1,2].map(li=>nemInv(li)),ank:[0,1,2].map(li=>S.board[me][li].some(x=>isAnk(x)&&live(x)))};
       /* Hédoné : sa fin de tour n'est pas jouée ici ; on ajoute ce qu'elle rapportera (cartes adverses attirées, comme dans place()) */
-      for(const {c,li} of plays) if(c.id==="hedone"){ const x=S.board[me][li].find(y=>y.uid===c.uid); if(!x||!live(x)) continue;
+      for(const {c,li} of plays) if(HED_IDS.includes(c.id)){ const x=S.board[me][li].find(y=>y.uid===c.uid); if(!x||!live(x)) continue;
         const room=capOf(op,li)-S.board[op][li].length, others=[0,1,2].some(i=>i!==li&&S.board[op][i].some(y=>y.rev)); if(room>0&&others) out.m[li]+=2.5*Math.min(2,7-S.turn); }
     }catch(e){ out=null; } finally{ S=keep; quiet=kq; RNG=kr; }   /* le hasard de la vraie partie n'est jamais consommé par la simulation (replay) */
     return out; };
