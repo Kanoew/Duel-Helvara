@@ -258,6 +258,10 @@ function startTurn(){
   for(const s of ["p","e"]) for(let li=0;li<3;li++) for(const c of S.board[s][li]) if(c.midnight===S.turn){ c.midnight=0;
     if(!live(c)) continue; const t=midnightCharm(s,li,c);
     if(t){ log(`Minuit · ${nm(c)} charme ${nm(t)} (${who(s)})`); sfx("legend"); } }
+  /* Médée, Cocktail de Minuit : au début du tour qui suit sa Révélation, la cible perd encore 1 */
+  for(const s0 of ["p","e"]) for(let li=0;li<3;li++) for(const c of S.board[s0][li]) if(c.mdw===S.turn){ c.mdw=0;
+    if(!live(c)) continue; const t=S.board[opp(s0)][li].find(x=>x.uid===c.mdwT&&x.rev);
+    if(t&&weaken(opp(s0),li,t,1)){ (t.mods=t.mods||[]).push({v:-1,src:"Médée"}); log(`Minuit · ${nm(c)} affaiblit encore ${nm(t)} (${who(s0)})`); sfx("debuff"); } }
   /* Loviatar : la carte ressuscitée malade perd 1 au début de chacun des tours restants (compteur c.sick) */
   for(const s of ["p","e"]) for(let li=0;li<3;li++) for(const c of S.board[s][li]) if(c.sick>0){ c.sick--; c.pow-=1; (c.mods=c.mods||[]).push({v:-1,src:"Loviatar (maladie)"}); log(`Maladie · ${nm(c)} perd 1 (${who(s)})`); }
   /* Déméter : la récolte, au début du tour suivant sa Révélation, avant la pioche : toute la main gagne +1 (par Déméter jouée) */
@@ -385,6 +389,7 @@ function cardPow(s,li,c){
   }
   for(let i=0;i<3;i++) for(const o of S.board[s][i]) if(o!==c&&live(o)&&eid(o)==="ulqetjor") p+=1;
   for(const o of S.board[s][li]) if(o!==c&&live(o)&&eid(o)==="ulqetjor_r") p+=1;
+  { const ch=charmOf(c); if(ch&&ch!==s&&S.board[ch].some(col=>col.some(x=>live(x)&&eid(x)==="ulqetjor_v"))) p+=2; }   /* Qetesh X Jordan de la Saint-Valentin : tes cartes charmées gagnent +2 */
   if(c.risen&&S.board[s].some(col=>col.some(o=>live(o)&&eid(o)==="izanami"))) p+=2; /* Izanami : tes cartes ressuscitées */
   if(locIs(li,"domaine")&&JPARTNERS.has(c.id)) p+=2;
   if(!shielded(s,li)&&!sunlit(s)&&!noWeak(c)&&!(eid(c)==="baldur"&&!c.neg)) p-=S.board[opp(s)][li].filter(o=>live(o)&&eid(o)==="hathor").length;
@@ -845,6 +850,35 @@ function revealFx(s,li,c,opts={}){
       if(hd){ S.hand[o]=S.hand[o].filter(x=>x!==hd); let dest=S.board[s][li].length<capOf(s,li)?li:null; if(dest==null){ const sp=[0,1,2].filter(i=>S.board[s][i].length<capOf(s,i)); if(sp.length) dest=gPick(sp); }
         if(dest!=null){ hd.rev=true; hd.fresh=true; S.board[s][dest].push(hd); note=`invoque ${nm(hd)}${dest!==li?` (${LOCS[S.locs[dest].id].name})`:""}`; snd="void"; }
         else { S.discarded=(S.discarded||0)+1; piles(); S.discardPile[o].push(hd.id); note=`${nm(hd)} est défaussée, plus de place`; } } break; }
+    case "joanna_n": { let n=0; for(let i=0;i<3;i++) if(i!==li&&!S.locs[i].locked&&S.board[s][i].some(x=>x.rev)&&S.board[s][i].length<capOf(s,i)){ const t=mk("lanterne"); t.pow=3; t.rev=true; t.fresh=true; S.board[s][i].push(t); n++; } if(n) note=`${n} Lanterne${n>1?"s":""}`; break; }
+    case "yarden_n": if([0,1,2].every(i=>S.board[s][i].length>0)){ let n=0; for(const x of targets) if(weaken(o,li,x,1)){ (x.mods=x.mods||[]).push({v:-1,src:"Yarden, Neige Noire"}); n++; } buffSelf(2); if(n){ note=`−1 à ${n} carte${n>1?"s":""}, +2`; snd="debuff"; } } break;
+    case "yarden_r": { let n=0; for(let i=0;i<3;i++) if(leader(i)===s) n++; if(n) buffSelf(Math.min(6,2*n)); break; }
+    case "kitsune_r": { const spots=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i));
+      if(spots.length){ const i=gPick(spots); const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); note=`Illusion → ${LOCS[S.locs[i].id].name}`; }
+      S.bonus[s]+=1; note=(note?note+", ":"")+"+1 énergie au prochain tour"; break; }
+    case "kitsune_v": { let n=0; for(let i=0;i<3;i++) if(i!==li&&!S.locs[i].locked&&S.board[s][i].some(x=>x.rev)&&S.board[s][i].length<capOf(s,i)){ const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); n++; } if(n) note=`${n} Illusion${n>1?"s":""}`; break; }
+    case "medee_r": { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,1)){ (t.mods=t.mods||[]).push({v:-1,src:"Médée"}); note=`−1 à ${nm(t)}`; snd="debuff"; if(S.turn<6){ c.mdw=S.turn+1; c.mdwT=t.uid; } }
+      if(onSide(s,"hecate")) buffSelf(2); break; }
+    case "medee_v": { const t=strongest(targets,o,li); if(t&&weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Médée"}); note=`−2 à ${nm(t)}`; snd="debuff"; if(onSide(s,"hecate")){ t.neg=true; note+=", effets annulés"; } } break; }
+    case "tehom": c.tehMark=S.destroyed+(S.discarded||0); break;
+    case "tehom_v": { const a=minR(mates.filter(x=>!fated(x)),s,li), b=minR(targets.filter(x=>!fated(x)),o,li); let n=0; if(a&&destroy(s,li,a)) n++; if(b&&destroy(o,li,b)) n++;
+      if(n){ note=`détruit ${n} carte${n>1?"s":""}`; snd="destroy"; if(n===2) buffSelf(2); } break; }
+    case "calypso_v": { const t=strongest(targets,o,li); if(t&&!shielded(o,li)&&!sunlit(o)){ t.captive=c.uid; note=`${nm(t)} est captive`; snd="lock"; }
+      let n=0; for(const x of mates) if(CARDS[x.id].fac==="desir"&&!CARDS[x.id].token){ x.pow+=1; (x.mods=x.mods||[]).push({v:1,src:"Calypso"}); n++; } if(n) note=(note?note+", ":"")+`+1 à ${n} carte${n>1?"s":""}`; break; }
+    case "circe_v": { const t=weakest(targets.filter(x=>!fated(x)&&!charmOf(x)),o,li); if(t&&!shielded(o,li)){ t.orig=t.id; t.id="pourceau"; t.pow=1; t.malus=0; t.neg=true; t.mods=[]; note="1 Pourceau"; snd="void";
+        if(S.board[s][li].length<capOf(s,li)){ S.board[o][li]=S.board[o][li].filter(x=>x!==t); S.board[s][li].push(t); t.fresh=true; flonHook(li,t); note="1 Pourceau, passé de ton côté"; } } break; }
+    case "qetesh_v": { const t=weakest(targets.filter(x=>pw(o,li,x)<=5&&!charmOf(x)),o,li); if(t){ t.charm=s; delete t.charmBy; note=`charme ${nm(t)}`; snd="void"; }
+      if([0,1,2].some(i=>i!==li&&leader(i)===s)) buffSelf(2); break; }
+    case "eos_v": { const before=S.hand[s].length; draw(s); if(S.hand[s].length>before){ const x=S.hand[s][S.hand[s].length-1]; if(["jugement","desir"].includes(CARDS[x.id].fac)){ x.pow+=2; (x.mods=x.mods||[]).push({v:2,src:"Éos"}); } } note="pioche 1 carte"; break; }
+    case "hel_v": { const all=S.discardPile[s].map(id=>[id,"discard"]).concat(S.graveyard[s].map(id=>[id,"grave"])).sort((a,b)=>CARDS[b[0]].pow-CARDS[a[0]].pow||CARDS[b[0]].cost-CARDS[a[0]].cost);
+      if(all.length){ const r=resurrect(s,all[0][0],li,all[0][1]); if(r){ r.pow+=2; (r.mods=r.mods||[]).push({v:2,src:"Hel"}); note=`ressuscite ${nm(r)}, +2`; snd="void"; } } break; }
+    case "ereshkigal_v": { const t=strongest(targets.filter(x=>!fated(x)&&!deathless(x)&&CARDS[x.id].cost<=4),o,li); let n=0;
+      if(t&&destroy(o,li,t)) n++;
+      const pool=S.graveyard[s].filter(id=>CARDS[id].cost<=3); if(pool.length){ const mx=Math.max(...pool.map(id=>CARDS[id].pow)); const id=gPick(pool.filter(x=>CARDS[x].pow===mx)); if(resurrect(s,id,li,"grave")) n+=10; }
+      if(n){ note=(n%10?`détruit ${nm(t)}`:"")+(n%10&&n>=10?", ":"")+(n>=10?"ressuscite une carte":""); snd="void"; } break; }
+    case "ulqetjor_v": { const t=strongest(targets.filter(x=>pw(o,li,x)<=5&&!charmOf(x)),o,li); if(t){ t.charm=s; delete t.charmBy; note=`charme ${nm(t)}`; snd="void"; } break; }
+    case "ulnikejor_v": { const pl=(S.turnPlays&&S.turnPlays[s])||[], ix=pl.indexOf(c), k=ix<0?0:pl.slice(0,ix).filter(x=>!isAph(x)).length; if(k) buffSelf(2*k);
+      const t=strongest(targets,o,li); if(t&&weaken(o,li,t,2)){ (t.mods=t.mods||[]).push({v:-2,src:"Nike"}); note=(note?note+", ":"")+`−2 à ${nm(t)}`; snd="debuff"; } break; }
     case "kitsune": { const spots=[0,1,2].filter(i=>i!==li&&!S.locs[i].locked&&S.board[s][i].length<capOf(s,i));
       if(spots.length){ const i=gPick(spots); const t=mk("illusion"); t.rev=true; t.fresh=true; S.board[s][i].push(t); note=`Illusion → ${LOCS[S.locs[i].id].name}`; } break; }
     case "freyr": S.bonus[s]+=1; note="+1 énergie au prochain tour"; break;
@@ -880,7 +914,7 @@ function revealFx(s,li,c,opts={}){
 
 /* ======= IA ======= */
 const RES=new Set(["hel","hel_r","ulhel","hades","loviatar"]);
-const HITS=["ereshkigal_n","circe","qetesh","qetesh_r","pele_r","ulqetjor_r","poseidon","uloshun","tyr","mohini","thot","esquille","izzy","artemis","oya","nyx","hathor","ishtar","araignee","apsu","balor","calypso","chasseur","maree","set","andraste","ulnem"];
+const HITS=["ereshkigal_v","tehom_v","circe_v","qetesh_v","calypso_v","medee_r","medee_v","ulqetjor_v","ulnikejor_v","yarden_n","ereshkigal_n","circe","qetesh","qetesh_r","pele_r","ulqetjor_r","poseidon","uloshun","tyr","mohini","thot","esquille","izzy","artemis","oya","nyx","hathor","ishtar","araignee","apsu","balor","calypso","chasseur","maree","set","andraste","ulnem"];
 const DESTROYERS=new Set(["pakhet","anat","anubis","boucher","durga","ereshkigal","esquille","ficelle","izzy_h","lilith","maree","nergal_h","nyx","nyx_h","rusalka","sekhmet","sekhmet_n","troll","ulnem","uloshun","yarden_d"]);
 const NEEDS_MATES=["susanoo","ulaph","oshun","tatoueur","comptable","bastet","anat","troll","tefnut"];
 /* Synergies connues de l'IA : [carte qui prépare, cartes qui en profitent, 1 si elles doivent partager le lieu] */
@@ -1287,6 +1321,8 @@ async function resolveTurn(mine, theirs, animate){
   /* Le Tombeau : fin du tour 6, les défaussés reviennent */
   if(S.turn===6&&animate){ const tb=[0,1,2].filter(li=>locIs(li,"tombeau")); if(tb.length){ tb.forEach(li=>FX.play("tombeau_rise",{li})); await wait(700); } }
   if(S.turn===6){ piles(); S.locs.forEach((L,li)=>{ if(locIs(li,"tombeau")) for(const s of ["p","e"]){ let n=0; for(const id of gShuffle(S.discardPile[s].slice())){ if(!resurrect(s,id,li,"discard",{anyLoc:true})) break; n++; } if(n){ log(`Le Tombeau rend ${n} carte${n>1?"s":""} (${who(s)})`); sfx("void"); } } }); }
+  /* Tehom : à la fin de chaque tour, +1 de puissance si une carte a été détruite ou défaussée depuis la fin du tour précédent */
+  { const kn=S.destroyed+(S.discarded||0); for(const {s0,c0} of eot("tehom")){ if(kn>(c0.tehMark||0)){ c0.pow+=1; (c0.mods=c0.mods||[]).push({v:1,src:"Tehom"}); log(`Tehom · +1 (${who(s0)})`); sfx("buff"); } c0.tehMark=kn; } }
   /* La Messagère d'Hécate : à chaque fin de tour, +2 si son camp ne mène pas ici (6 au maximum) */
   for(const {s0,s,li,c,c0} of eot("messagere")) if(leader(li)!==s0){
     const g=Math.min(2,6-(c0.msgBonus||0)); if(g>0){ c0.msgBonus=(c0.msgBonus||0)+g; c.pow+=g; (c.mods=c.mods||[]).push({v:g,src:"La Messagère"}); log(`La Messagère d'Hécate · +${g} (${who(s)})`); sfx("buff"); } }
