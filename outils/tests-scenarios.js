@@ -666,7 +666,7 @@ async function inPage() {
     T("Données : Ereshkigal Dame de la Longue Nuit (Jugement, Rare, 5/3, Noël, sortie le 14 décembre), sans effet visuel de légendaire", CARDS.ereshkigal_n.fac === "jugement" && CARDS.ereshkigal_n.r === "R" && CARDS.ereshkigal_n.cost === 5 && CARDS.ereshkigal_n.pow === 3 && CARDS.ereshkigal_n.ex === "noel" && CARDS.ereshkigal_n.rel === "2026-12-14" && CARDS.ereshkigal_n.soon === "2026-12-09" && !CARDS.ereshkigal_n.vfx && CARDS.ereshkigal_n.base === "ereshkigal");
     T("Données : Aphrodite Coupe de Minuit (Désir, Épique, 5/3) et Arès Duelliste du Dernier Soir (Primordial, Rare, 5/4), Nouvel An, sortie le 31 décembre", CARDS.aphrodite_r.fac === "desir" && CARDS.aphrodite_r.r === "E" && CARDS.aphrodite_r.cost === 5 && CARDS.aphrodite_r.pow === 3 && CARDS.ares_n.fac === "primordial" && CARDS.ares_n.r === "R" && CARDS.ares_n.cost === 5 && CARDS.ares_n.pow === 4 && ["aphrodite_r", "ares_n"].every(id => CARDS[id].ex === "nouvelan" && CARDS[id].rel === "2026-12-31" && CARDS[id].soon === "2026-12-26"));
     { const ex = k => Object.keys(CARDS).filter(id => CARDS[id].ex === k).length, fus = k => ULS.filter(u => u.req.length && ulSeason(u) === k).length;
-      T("Comptage : Noël = 6 exclusives (Circé, Reine du Gui comprise), Nouvel An = 7 cartes (Kitsune, Premier Feu d'Inari comprise) + 2 fusions = 9", ex("noel") === 6 && ex("nouvelan") === 7 && fus("noel") === 0 && fus("nouvelan") === 2, `${ex("noel")} / ${ex("nouvelan")} + ${fus("nouvelan")}`); }
+      T("Comptage : Noël = 8 exclusives (Circé, Reine du Gui et les variantes Joanna et Yarden comprises), Nouvel An = 9 cartes (Kitsune, Premier Feu d'Inari, Médée et Yarden comprises) + 2 fusions = 11", ex("noel") === 8 && ex("nouvelan") === 9 && fus("noel") === 0 && fus("nouvelan") === 2, `${ex("noel")} / ${ex("nouvelan")} + ${fus("nouvelan")}`); }
     T("Renommages : Qetesh, Vœu du Premier Jour (et le texte de la fusion) ; Éos, Première Aube de l'An ; version anglaise", CARDS.qetesh_r.name === "Qetesh, Vœu du Premier Jour" && CARDS.eos_r.name === "Éos, Première Aube de l'An" && /Exige Qetesh, Vœu du Premier Jour et Jordan/.test(CARDS.ulqetjor_r.fx) && ULof("ulqetjor_r").n === "Qetesh, Vœu du Premier Jour et Jordan" && HELVARA_EN.cards.ares_n.n === "Ares, Duelist of the Last Evening" && HELVARA_EN.cards.ereshkigal_n.n === "Ereshkigal, Lady of the Long Night" && HELVARA_EN.cards.aphrodite_r.n === "Aphrodite, Midnight Cup");
     /* Ereshkigal : coût */
     fresh(); S.turn = 3; { const er = card("ereshkigal_n"), ng = card("nergal"); S.hand.p = [er, ng];
@@ -763,7 +763,7 @@ async function inPage() {
         quetzalcoatl: [3, 2, "desir", "R"], ea: [4, 2, "desir", "L"], anansi: [4, 2, "desir", "L"], dagda: [4, 3, "jugement", "E"], indra: [4, 2, "jugement", "E"], cernunnos: [3, 1, "primordial", "E"], typhon: [4, 4, "primordial", "E"] };
       T("Lot du 1er janvier : les 15 cartes ont leurs coût, puissance, faction et rareté", IDS.every(id => { const d = CARDS[id], x = SP[id]; return d.cost === x[0] && d.pow === x[1] && d.fac === x[2] && d.r === x[3]; }), IDS.filter(id => { const d = CARDS[id], x = SP[id]; return !(d.cost === x[0] && d.pow === x[1] && d.fac === x[2] && d.r === x[3]); }).join());
       T("Lot du 1er janvier : sortie le 1er janvier 2027, annonce le 27 décembre, aucune n'est exclusive ; Plume est un jeton", IDS.every(id => CARDS[id].rel === "2027-01-01" && CARDS[id].soon === "2026-12-27" && !CARDS[id].ex && !CARDS[id].vfx === !CARDS[id].vfx && CARDS[id].fx) && CARDS.plume.token && CARDS.plume.pow === 1 && CARDS.plume.cost === 0);
-      T("Lot du 1er janvier : bannière DROPS du 1er janvier (15 cartes), FR et EN", DROPS.some(d => d.id === "jan1" && d.rel === "2027-01-01" && d.soon === "2026-12-27") && POOL.filter(id => CARDS[id].rel === "2027-01-01").length === 16 && HELVARA_UI_EN.data.DROPS.jan1.length > 20);
+      T("Lot du 1er janvier : bannière DROPS du 1er janvier (15 cartes + Tehom), FR et EN", DROPS.some(d => d.id === "jan1" && d.rel === "2027-01-01" && d.soon === "2026-12-27") && POOL.filter(id => CARDS[id].rel === "2027-01-01").length === 17 && HELVARA_UI_EN.data.DROPS.jan1.length > 20);
       T("Lot du 1er janvier : Primordial ne gagne que Cernunnos et Typhon, Quetzalcoatl et Ea passent en Désir, Dagda et Indra en Jugement", ["cernunnos", "typhon"].every(id => CARDS[id].fac === "primordial") && ["quetzalcoatl", "ea"].every(id => CARDS[id].fac === "desir") && ["dagda", "indra"].every(id => CARDS[id].fac === "jugement") && IDS.filter(id => CARDS[id].fac === "primordial").length === 2);
       T("Lot du 1er janvier : textes anglais des 15 cartes", IDS.every(id => HELVARA_EN.cards[id] && HELVARA_EN.cards[id].fx && /[a-z]/.test(HELVARA_EN.cards[id].fx)) && HELVARA_EN.cards.plume.n === "Feather");
       const base = async () => { fresh(); S.turn = 3; const t0 = card(plain[0]); S.hand.p = [t0]; S.hand.e = []; await resolveTurn([{ c: t0, li: 0 }], [], false); return { hp: S.hand.p.length, he: S.hand.e.length }; };
@@ -794,7 +794,7 @@ async function inPage() {
         T("Meute : les cartes adverses ici ont +2 (3 → 5), les tiennes et celles d'un autre lieu non", cardPow("e", 0, foe) === 5 && cardPow("p", 0, mine) === 3 && cardPow("e", 1, foe2) === 3 && cardPow("p", 0, m) === 12 /* 10 + 2 du lieu de test */, [cardPow("e", 0, foe), cardPow("p", 0, mine), cardPow("e", 1, foe2), cardPow("p", 0, m)]);
         m.neg = true; T("Meute : sans effet si elle a perdu ses effets", cardPow("e", 0, foe) === 3); }
       /* 5. Le Musicien */
-      { const c3 = Object.keys(CARDS).find(id => !CARDS[id].token && CARDS[id].cost === 3 && !CARDS[id].fx && !ULof(id) && id !== "musicien" && !CARDS[id].base), c2 = Object.keys(CARDS).find(id => !CARDS[id].token && CARDS[id].cost === 2 && !CARDS[id].fx && !ULof(id));
+      { const c3 = Object.keys(CARDS).find(id => !CARDS[id].token && CARDS[id].cost === 3 && !CARDS[id].fx && !ULof(id) && id !== "musicien" && !CARDS[id].base), c2 = "tefnut";   /* carte de coût 2 sans Continu (Révélation seule) : il n'existe plus de carte de coût 2 sans effet */
         fresh(); S.turn = 3; const mu = put("p", 0, "musicien"), a = put("p", 1, c3), b = put("p", 2, c2), f = put("e", 1, c3);
         T("Musicien : tes autres cartes de coût d'origine 3 ont +2 dans les 3 lieux (pas celles de coût 2, ni les adverses, ni lui-même)", cardPow("p", 1, a) === CARDS[c3].pow + 2 && cardPow("p", 2, b) === CARDS[c2].pow && cardPow("e", 1, f) === CARDS[c3].pow && cardPow("p", 0, mu) === 3, [c3, cardPow("p", 1, a), CARDS[c3].pow]);
         mu.neg = true; T("Musicien : sans effet s'il a perdu ses effets", cardPow("p", 1, a) === CARDS[c3].pow); }
@@ -1685,6 +1685,58 @@ async function inPage() {
     T("Profil : une Chronique abîmée dans la sauvegarde est nettoyée", JSON.stringify(cleanCh({ run: { step: 9, deck: ["x"] }, paid: 7, title: 1 })) === JSON.stringify({ run: null, paid: 3, done: 0, title: true }), JSON.stringify(cleanCh({ run: { step: 9, deck: ["x"] }, paid: 7, title: 1 })));
     S = null; P.ch = JSON.parse(keepCh || "null") || { run: null, paid: 0, done: 0, title: false }; P.chf = keepChf; P.deck = keepDeck; }
 
+  /* ===== Lot décembre → février (30 novembre) : 17 effets de variantes de fête et de Tehom ===== */
+  { const play = async (id, li, pre, turn = 3) => { fresh(); S.turn = turn; if (pre) pre(); const c = card(id); S.hand.p = [c]; await resolveTurn([{ c, li }], [], false); return find("p", id); };
+    let c;
+    c = await play("joanna_n", 0, () => { put("p", 1, plain[0], 1); put("p", 2, plain[1], 1); });
+    T("Joanna de Noël : une Lanterne de puissance 3 dans chacun des deux autres lieux occupés", S.board.p[1].some(x => x.id === "lanterne" && x.pow === 3) && S.board.p[2].some(x => x.id === "lanterne" && x.pow === 3) && !S.board.p[0].some(x => x.id === "lanterne"));
+    c = await play("yarden_n", 0, () => { put("p", 1, plain[0], 1); put("p", 2, plain[1], 1); put("e", 0, plain[2], 4); });
+    T("Yarden, Neige Noire : 3 lieux occupés → l'adversaire ici −1 et elle +2 (8)", c && c.pow === 8 && S.board.e[0][0].pow === 3, c && c.pow + " / " + S.board.e[0][0].pow);
+    c = await play("yarden_n", 0, () => { put("p", 1, plain[0], 1); put("e", 0, plain[2], 4); });
+    T("Yarden, Neige Noire : sans les 3 lieux, aucun effet", c && c.pow === 6 && S.board.e[0][0].pow === 4);
+    c = await play("yarden_r", 0, () => { put("p", 1, plain[0], 3); put("p", 2, plain[1], 3); });
+    T("Yarden, La Coupe de l'Année : +2 par lieu où l'on mène (3 lieux → +6, plafond)", c && c.pow === 11, c && c.pow);
+    c = await play("kitsune_r", 0);
+    T("Kitsune, Premier Feu d'Inari : une Illusion ailleurs et +1 d'énergie au prochain tour (5 au tour 4)", S.energy === 5 && (S.board.p[1].length + S.board.p[2].length) === 1 && [...S.board.p[1], ...S.board.p[2]][0].id === "illusion");
+    c = await play("kitsune_v", 0, () => { put("p", 1, plain[0], 1); put("p", 2, plain[1], 1); });
+    T("Kitsune, Cœur de Braise : une Illusion dans chacun des deux autres lieux occupés", S.board.p[1].some(x => x.id === "illusion") && S.board.p[2].some(x => x.id === "illusion"));
+    c = await play("medee_r", 0, () => { put("e", 0, plain[2], 5); });
+    { const foe = S.board.e[0][0]; T("Médée, Cocktail de Minuit : −1 à la Révélation, −1 de plus au début du tour suivant (5 → 3)", foe.pow === 3 && foe.mods.filter(m => m.src === "Médée").length === 2 && c.pow === 3, `${foe.pow}, Médée ${c.pow}`); }
+    c = await play("medee_r", 0, () => { put("e", 0, plain[2], 5); put("p", 1, "hecate"); });
+    T("Médée, Cocktail de Minuit : +2 de puissance avec Hécate de ton côté", c && c.pow === 5, c && c.pow);
+    c = await play("medee_v", 0, () => { put("e", 0, plain[2], 5); put("p", 1, "hecate"); });
+    T("Médée, Philtre Mortel : −2 à la plus forte, et elle perd ses effets avec Hécate", S.board.e[0][0].pow === 3 && S.board.e[0][0].neg === true);
+    c = await play("medee_v", 0, () => { put("e", 0, plain[2], 5); });
+    T("Médée, Philtre Mortel : sans Hécate, −2 seulement", S.board.e[0][0].pow === 3 && !S.board.e[0][0].neg);
+    c = await play("tehom", 0, null, 4);
+    { S.turn = 4; S.destroyed = 1; await resolveTurn([], [], false); const a = c.pow; await resolveTurn([], [], false);
+      T("Tehom : +1 à la fin du tour si une carte a été détruite ou défaussée, pas sans rien de nouveau", a === 4 && c.pow === 4, `${a} puis ${c.pow}`); }
+    c = await play("tehom_v", 0, () => { put("p", 0, plain[0], 1); put("e", 0, plain[1], 2); put("e", 0, plain[2], 4); });
+    T("Tehom, Le Banquet Noyé : détruit la plus faible de chaque côté ici, +2 (5)", c && c.pow === 5 && S.board.p[0].length === 1 && S.board.e[0].length === 1 && S.board.e[0][0].pow === 4, c && c.pow);
+    c = await play("calypso_v", 0, () => { put("e", 0, plain[2], 4); put("e", 0, plain[3], 2); put("p", 0, "mago", 3); });
+    T("Calypso, Tempête de Roses : la plus forte captive (0), tes autres Désir ici +1", cardPow("e", 0, S.board.e[0][0]) === 0 && S.board.p[0].find(x => x.id === "mago").pow === 4);
+    c = await play("circe_v", 0, () => { put("e", 0, plain[2], 4); put("e", 0, plain[3], 2); });
+    T("Circé de la Saint-Valentin : la plus faible devient un Pourceau de ton côté", S.board.p[0].some(x => x.id === "pourceau") && S.board.e[0].length === 1 && S.board.e[0][0].pow === 4);
+    c = await play("qetesh_v", 0, () => { put("e", 0, plain[2], 4); put("e", 0, plain[3], 2); });
+    T("Qetesh de la Saint-Valentin : charme la plus faible (pas la plus forte)", S.board.e[0].find(x => x.pow === 2).charm === "p" && !S.board.e[0].find(x => x.pow === 4).charm);
+    c = await play("qetesh_v", 0, () => { put("e", 0, plain[2], 4); put("p", 1, plain[0], 3); });
+    T("Qetesh de la Saint-Valentin : +2 si tu mènes dans un autre lieu (4)", c && c.pow === 4, c && c.pow);
+    c = await play("eos_v", 0, () => { S.deck.p = [mk("tefnut"), mk("tefnut")]; });
+    T("Éos, Flèche de Cristal : pioche 1 carte Jugement, elle gagne +2", S.hand.p.length === 2 && S.hand.p[0].id === "tefnut" && S.hand.p[0].pow === CARDS.tefnut.pow + 2 && S.hand.p[1].pow === CARDS.tefnut.pow, S.hand.p.map(x => x.id + x.pow).join());
+    c = await play("hel_v", 0, () => { S.graveyard.p = ["tefnut", "bia"]; });
+    T("Hel de la Saint-Valentin : ressuscite la plus forte carte détruite, +2", S.board.p[0].some(x => x.id === "bia" && x.pow === CARDS.bia.pow + 2 && x.risen), S.board.p[0].map(x => x.id + x.pow).join());
+    c = await play("ereshkigal_v", 0, () => { put("e", 0, "tefnut", 4); S.graveyard.p = ["tefnut"]; });
+    T("Ereshkigal de la Saint-Valentin : détruit la plus forte (coût 4 ou moins) puis ressuscite une carte de coût 3 ou moins", S.board.e[0].length === 0 && S.board.p[0].some(x => x.id === "tefnut" && x.risen));
+    c = await play("ereshkigal_v", 0, () => { put("e", 0, "odin", 4); });
+    T("Ereshkigal de la Saint-Valentin : une carte de coût 4 ou moins seulement (Odin, coût 4, détruit ; pas une de coût 5)", S.board.e[0].length === 0);
+    c = await play("ereshkigal_v", 0, () => { put("e", 0, "anubis", 4); });
+    T("Ereshkigal de la Saint-Valentin : Anubis (coût 5) reste", S.board.e[0].length === 1);
+    c = await play("ulqetjor_v", 0, () => { put("e", 0, plain[2], 4); });
+    { const f = S.board.e[0][0]; T("Qetesh X Jordan de la Saint-Valentin : charme la plus forte (≤ 5), tes cartes charmées valent +2 (6)", f.charm === "p" && cardPow("e", 0, f) === 6, `${f.charm} ${cardPow("e", 0, f)}`); }
+    fresh(); S.turn = 4; { const a = card(plain[0], 1), b = card(plain[1], 1), u = card("ulnikejor_v"); put("e", 0, plain[2], 5); S.hand.p = [a, b, u];
+      await resolveTurn([a, b, u].map(x => ({ c: x, li: 0 })), [], false); const nk = find("p", "ulnikejor_v");
+      T("Nike de la Saint-Valentin X Jordan : +2 par carte jouée avant (3 + 4 = 7), la plus forte adverse −2", nk && nk.pow === 7 && S.board.e[0][0].pow === 3, nk && nk.pow + " / " + S.board.e[0][0].pow); }
+  }
   return res;
 }
 
