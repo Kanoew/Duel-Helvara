@@ -39,6 +39,7 @@
     [/^l'adversaire perd son énergie conservée$/, ()=>"the opponent loses their stored energy"],
     [/^\+1 à (.+), encre indélébile$/, (m,a)=>`+1 to ${a}, permanent ink`],
     [/^défausse (.+), pioche 2$/, (m,a)=>`discards ${a}, draws 2`],
+    [/^(.+) perd ses effets(?:, −(\d+))?(?:, empoisonnée)?$/, (m,a,v)=>`${a} loses its effects`+(v?`, −${v}`:"")+(/empoisonnée/.test(m)?", poisoned":"")],
     [/^(\d+) Reflets?$/, (m,n)=>`${n} ${s(n,"Reflection")}`],
     [/^Ardeur : \+(\d+) à (.+)$/, (m,v,a)=>`Ardor: +${v} to ${a}`],
     [/^chasse (.+)$/, (m,a)=>`chases ${a}`],
@@ -667,6 +668,7 @@
     [/^Hédoné attire (.+) et la charme \((.+)\)$/, (m,a,w)=>`Hedone pulls ${a} and charms it (${who(w)})`],
     [/^Minuit · (.+) affaiblit encore (.+) \((.+)\)$/, (m,a,t,w)=>`Midnight · ${a} weakens ${t} again (${who(w)})`],
     [/^Tehom · \+(\d+) \((.+)\)$/, (m,v,w)=>`Tehom · +${v} (${who(w)})`],
+    [/^Poison · (.+) perd 1 \((.+)\)$/, (m,a,w)=>`Poison · ${a} loses 1 (${who(w)})`],
     [/^Ra · \+(\d+) \((.+)\)$/, (m,v,w)=>`Ra · +${v} (${who(w)})`],
     [/^La Somnambule part vers (.+) \((.+)\)$/, (m,l,w)=>`The Sleepwalker leaves for ${l} (${who(w)})`],
     [/^L'Écolière de Dorigny · (.+) pioche 1 carte$/, (m,w)=>`The Schoolgirl of Dorigny · ${who(w)} draws 1 card`],
@@ -715,6 +717,7 @@
         apr15:"Nammu makes Helvara grow, Jordan turns a Blank Page… and eight new fusions: The Sleepwalker X The Queen, Poseidon X Athena, Ares X Athena, Hera X Dionysus, Inanna X Ereshkigal, Baldur X Ereshkigal, Baldur X Frigg and Susanoo X Amaterasu.",
         may1:"Benzaiten, Áine, Daji and Baba Yaga tempt the opponent, Guanyin heals, Mago multiplies reflections, Sif waits for Thor; Ra, Shango, Thanatos and Yama hand down the Verdict; Dumuzi, Maui, Yemanja, Namaka, Sedna and Shiva stir the Primordials.",
         may15:"Ymir crumbles into ash, Xiuhcoatl burns everything in its path… and four new fusions: Typhon X Gaia, Circe X Calypso, Oshun X Oya and Hades X Persephone.",
+        jun1:"Yarden teams up: Yarden X Jordan, Yarden X Circe and Yarden X Nyx, three new ink-drawn duos.",
         jul1:"The heatwave falls on Helvara: The Source, Heatwave Night, and Tehom, Abyssal Heatwave.",
         mar1:"The Flon sings, La Palud plays, the Seamstress protects, the Strategist moves, Gaia spreads, Kali destroys, Hypnos lulls, Sun Wukong leaves a Clone, Medusa freezes, Osiris calls back his dead… and twenty cards in all.",
         feb1:"Nephtys sacrifices her neighbour, Pakhet hunts the small cards, Hera grows jealous, Frigg draws to herself, Xi Wangmu offers the Peach of Immortality, Bari Gongju opens the way of the discarded, Isis and Rati call back the fallen, Loki makes them discard and Anahita copies… and The Source, the new Helvara ultra-legendary.",
@@ -724,7 +727,7 @@
         oct26:"Lilith, Ereshkigal, Psyche, Amaterasu, the Mother of Ash… and the first ultra-legendary, Yarden X Apsu.",
         nov26:"Nemesis, Anubis, Susanoo, Aphrodite, Medea, the Flon Thief… and three new fusions: Aphrodite X Yarden, Calypso X Jordan, Nemesis X Jordan."
       },
-      ULS:{nike:"8 Judgement cards, Nike included",ananke:"8 Primordial cards, Ananke included",hedone:"8 Desire cards, Hedone included",source:"8 Helvara cards, The Source included",ulya:"Yarden Weiss and Apsu",ulji:"Jordan and Izzy",ulaph:"Aphrodite and Yarden Weiss",ulcal:"Calypso and Jordan",ulnem:"Nemesis and Jordan",ulcirce:"Nyx and Circe",uloshun:"Nyx and Oshun",ulqetjor:"Qetesh and Jordan",ulqetyar:"Qetesh and Yarden Weiss",ulhel:"Hel and Baldur",ulpele_r:"Pele and Jordan",ulqetjor_r:"Qetesh, Vow of the First Day and Jordan",ulsomnambule:"The Sleepwalker and The Queen",ularchiviste:"The Archivist and The Proprietress",ananke_r:"8 Primordial cards, Ananke, Spinner of the Twelfth Stroke included",ananke_v:"8 Primordial cards, Ananke, Red Thread included",nike_v:"8 Judgement cards, Nike of Valentine's Day included",ulqetjor_v:"Qetesh of Valentine's Day and Jordan",ulprombia:"Prometheus and Bia",ulheradio:"Hera and Dionysus",ulposathe:"Poseidon and Athena",ulnikebia:"Nike and Bia",ulmaatset:"Ma'at and Set",ulprompan:"Prometheus and Pandora",ulinaere:"Inanna and Ereshkigal",ulnikejor_v:"Nike of Valentine's Day and Jordan",ulaphares:"Aphrodite and Ares",ultyphgaia:"Typhon and Gaia",ularesathe:"Ares and Athena",ulbaldere:"Baldur and Ereshkigal",ulbaldfrigg:"Baldur and Frigg",ulsusama:"Susanoo and Amaterasu",ulcircal:"Circe and Calypso",uloshoya:"Oshun and Oya",ulhadper:"Hades and Persephone"}
+      ULS:{nike:"8 Judgement cards, Nike included",ananke:"8 Primordial cards, Ananke included",hedone:"8 Desire cards, Hedone included",source:"8 Helvara cards, The Source included",ulya:"Yarden Weiss and Apsu",ulji:"Jordan and Izzy",ulaph:"Aphrodite and Yarden Weiss",ulcal:"Calypso and Jordan",ulnem:"Nemesis and Jordan",ulcirce:"Nyx and Circe",uloshun:"Nyx and Oshun",ulqetjor:"Qetesh and Jordan",ulqetyar:"Qetesh and Yarden Weiss",ulhel:"Hel and Baldur",ulpele_r:"Pele and Jordan",ulqetjor_r:"Qetesh, Vow of the First Day and Jordan",ulsomnambule:"The Sleepwalker and The Queen",ularchiviste:"The Archivist and The Proprietress",ananke_r:"8 Primordial cards, Ananke, Spinner of the Twelfth Stroke included",ananke_v:"8 Primordial cards, Ananke, Red Thread included",nike_v:"8 Judgement cards, Nike of Valentine's Day included",ulqetjor_v:"Qetesh of Valentine's Day and Jordan",ulprombia:"Prometheus and Bia",ulheradio:"Hera and Dionysus",ulposathe:"Poseidon and Athena",ulnikebia:"Nike and Bia",ulmaatset:"Ma'at and Set",ulprompan:"Prometheus and Pandora",ulinaere:"Inanna and Ereshkigal",ulnikejor_v:"Nike of Valentine's Day and Jordan",ulaphares:"Aphrodite and Ares",ultyphgaia:"Typhon and Gaia",ularesathe:"Ares and Athena",ulbaldere:"Baldur and Ereshkigal",ulbaldfrigg:"Baldur and Frigg",ulsusama:"Susanoo and Amaterasu",ulcircal:"Circe and Calypso",uloshoya:"Oshun and Oya",ulhadper:"Hades and Persephone",ulyarjor:"Yarden Weiss and Jordan",ulyarcir:"Yarden Weiss and Circe",ulyarnyx:"Yarden Weiss and Nyx",ulyarmed_v:"Yarden Weiss and Medea, Deadly Philter"}
     }
   };
 })();
