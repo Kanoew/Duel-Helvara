@@ -10,7 +10,7 @@
     },
     {
       "src": "layer1.webp",
-      "amp": 0.004,
+      "amp": 0.0045,
       "foils": [
         {
           "type": "gold",
@@ -32,10 +32,12 @@
   "backAfter": 1,
   "fx": {
     "back": {
-      "sparks": 36
+      "stars": 40,
+      "sparks": 26
     },
     "front": {
-      "sparks": 24
-    }
+      "sparks": 34
+    },
+    "storm": false
   }
 }

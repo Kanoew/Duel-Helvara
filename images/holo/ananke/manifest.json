@@ -6,31 +6,38 @@
   "layers": [
     {
       "src": "layer0.webp",
-      "amp": -0.004
+      "amp": -0.003
     },
     {
       "src": "layer1.webp",
+      "amp": 0.0045,
+      "foils": [
+        {
+          "type": "gold",
+          "mask": "foil1-0.webp"
+        }
+      ]
+    },
+    {
+      "src": "layer2.webp",
       "amp": 0.011,
       "foils": [
         {
           "type": "shimmer",
-          "mask": "foil1-0.webp"
-        },
-        {
-          "type": "gold",
-          "mask": "foil1-1.webp"
+          "mask": "foil2-0.webp"
         }
       ]
     }
   ],
-  "backAfter": 0,
+  "backAfter": 1,
   "fx": {
     "back": {
-      "stars": 90
+      "stars": 70
     },
     "front": {
-      "sparks": 22,
+      "sparks": 16,
       "stars": 10
-    }
+    },
+    "storm": false
   }
 }
