@@ -288,3 +288,4 @@ Détail et inventaire de ce qu'un joueur peut modifier : `docs/anti-triche.md`.
 
 ### 1er décembre
 - ✅ Écart de victoires signalé par Jordan (37 → 23) : la nouvelle saison de décembre avait remis les compteurs à zéro à minuit (31 parties comptées par le serveur depuis, 23 V · 7 D · 1 É). Mais le décalage PC / téléphone qu'il voit depuis longtemps est un vrai bug : voir « Synchronisation entre appareils » (section 3).
+- ✅ **Ordre de révélation = ordre de pose** (décision de Jordan, `alpha-0.56`) : le meneur révèle toutes ses cartes d'abord, puis l'autre ; égalité parfaite au tirage ; une carte pas encore révélée est intouchable (Cronos ne dévore plus que les cartes révélées). Numéro d'ordre sur les cartes posées, aide « ? » mise à jour, anciens replays rejoués avec l'ancien ordre. Signalé par Jordan : Aphrodite qui ne rejouait pas Nike, parce que Mā'at, au milieu, s'était révélée après elle.

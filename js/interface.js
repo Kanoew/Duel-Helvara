@@ -759,7 +759,7 @@ function rulesHTML(){
     <button class="ghost" data-act="tuto">Revoir le tutoriel</button>
     <ol class="rules">
         <li>6 tours. Au tour N, tu as N énergie, qui ne se cumule pas d'un tour à l'autre (sauf effet de carte). Tu pioches 1 carte par tour (main de 7 maximum).</li>
-        <li>Tu poses tes cartes, l'adversaire pose les siennes face cachée. Tout est révélé en fin de tour, lieu par lieu : dans chaque lieu, le joueur qui mène révèle ses cartes en premier. En cas d'égalité, tes cartes d'abord (en duel, celles de l'hôte).</li>
+        <li>Tu poses tes cartes, l'adversaire pose les siennes face cachée. Tout est révélé en fin de tour, <b>dans l'ordre de pose</b> : le joueur qui mène (plus de lieux, puis plus de puissance) révèle toutes ses cartes en premier, dans l'ordre où il les a posées, puis l'autre. En cas d'égalité parfaite, tirage au sort. Le petit numéro sur tes cartes posées montre leur ordre. Une carte pas encore révélée n'est pas encore en jeu : aucun effet ne la touche.</li>
         <li>4 cartes maximum par joueur et par lieu.</li>
         <li>Au tour 1, avant de poser une carte, tu peux <b>changer ta main</b> une fois : tes cartes repartent dans le deck, qui est mélangé, et tu en pioches autant. Pas en duel entre amis.</li>
         <li>À la fin du tour 6, remporte 2 lieux sur 3. En cas d'égalité, la puissance totale départage.</li>
@@ -802,6 +802,8 @@ function rulesHTML(){
 }
 /* --- partie --- */
 function deltaBadge(v){ return v?`<span class="dlt ${v>0?"up":"down"}">${v>0?"+":"−"}${Math.abs(v)}</span>`:""; }
+/* Carte posée ce tour : son rang dans l'ordre de pose, qui est aussi l'ordre de révélation (1er décembre) ; seulement s'il y en a plusieurs */
+function ordBadge(c){ const L=S.staged; if(L.length<2) return ""; const i=L.findIndex(x=>x.c===c); return i<0?"":`<span class="ordb" title="Ordre de pose et de révélation">${i+1}</span>`; }
 function mini(s,li,c,staged){
   if(!c.rev && !staged && s==="e") return `<button class="mini back${c.fresh?" flip":""}" data-cu="${c.uid}" aria-label="Carte face cachée"><div class="art"></div></button>`;
   const p=staged?CARDS[c.id].pow:cardPow(s,li,c), base=CARDS[c.id].pow;
@@ -816,7 +818,7 @@ function mini(s,li,c,staged){
   const due=staged||!c.rev||c.neg||S.final?null:CARDS[c.id].kw==="ere"&&c.arr!=null?c.arr+2:eid(c)==="vasseur"&&c.pay?c.pay:null;
   const wait=due!=null&&due<=6&&due>S.turn?`<span class="waitb" title="${CARDS[c.id].kw==="ere"?"Ère : +2 de puissance dans":"Vasseur : +4 de puissance dans"} ${due-S.turn} tour${due-S.turn>1?"s":""}">⏳${due-S.turn}</span>`:"";
   const hed=!staged&&HED_IDS.includes(c.id)&&c.rev?`<span class="hedb" title="Charmes">${c.hed||0}/2</span>`:"";
-  return `<button class="mini${CARDS[c.id].r==="U"?hasHoloTile(c.id)?" holof":" holo":""}${chm}${rc(CARDS[c.id])}${staged?" staged":""}${c.fresh?" flip":""}${c.neg?" neg":""}" data-cu="${c.uid}" ${act} aria-label="${CARDS[c.id].name}, puissance ${p}">${art(c.id)}${tileHolo(c.id,"m"+c.uid)}${staged?"":deltaBadge(p-base)}${c.midnight>0&&!c.neg?`<span class="midn" title="Minuit : charmera au prochain tour">🕛</span>`:""}${fat}${hed}${absb}${sick}${wait}<span class="pw ${cls}">${p}</span></button>`;
+  return `<button class="mini${CARDS[c.id].r==="U"?hasHoloTile(c.id)?" holof":" holo":""}${chm}${rc(CARDS[c.id])}${staged?" staged":""}${c.fresh?" flip":""}${c.neg?" neg":""}" data-cu="${c.uid}" ${act} aria-label="${CARDS[c.id].name}, puissance ${p}">${art(c.id)}${tileHolo(c.id,"m"+c.uid)}${staged?ordBadge(c):deltaBadge(p-base)}${c.midnight>0&&!c.neg?`<span class="midn" title="Minuit : charmera au prochain tour">🕛</span>`:""}${fat}${hed}${absb}${sick}${wait}<span class="pw ${cls}">${p}</span></button>`;
 }
 /* Bouton de la Nageuse du Lac : toujours visible quand elle est en jeu, grisé avec la raison quand elle ne peut pas traverser */
 function swimBtn(){ if(S.mp&&S.mp.locked) return ""; const why=swimWhy(); if(S.swimP) return `<button class="toggle on" data-act="swim">Annuler la traversée</button>`;

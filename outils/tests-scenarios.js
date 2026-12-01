@@ -43,6 +43,26 @@ async function inPage() {
   /* 1b. Aphrodite posée AVANT Nike : elle ne compte pas parmi les cartes jouées avant Nike */
   fresh(); S.turn = 5; { const a = card(plain[0], 1), ap = card("aphrodite"), n = card("nike"); S.hand.p = [a, ap, n];
     await resolveTurn([a, ap, n].map(c => ({ c, li: 0 })), [], false); const nk = find("p", "nike"); T("Aphrodite posée avant Nike : Nike +2 seulement (5)", nk && nk.pow === 5, nk && nk.pow); }
+  /* 1c. Ordre de révélation = ordre de pose (1er décembre, cas de Jordan) : deux cartes au milieu, Nike à gauche, puis Aphrodite à droite → Aphrodite rejoue bien Nike */
+  fresh(); S.turn = 6; { const a = card(plain[0], 1), b = card(plain[1], 1), n = card("nike"), ap = card("aphrodite"); S.hand.p = [a, b, n, ap];
+    await resolveTurn([{ c: a, li: 1 }, { c: b, li: 1 }, { c: n, li: 0 }, { c: ap, li: 2 }], [], false); const nk = find("p", "nike");
+    T("Ordre de pose : Nike à gauche jouée après 2 cartes du milieu, Aphrodite à droite la rejoue (Nike 11)", nk && nk.pow === 11, nk && nk.pow); }
+  /* 1d. Le meneur révèle toutes ses cartes d'abord ; sans meneur ni écart de puissance, tirage au sort (rnd, partagé) */
+  fresh(); S.turn = 3; { put("e", 2, plain[2], 4); const x = card(plain[0], 1), y = card(plain[1], 1); S.hand.p = [x]; S.hand.e = [y];
+    await resolveTurn([{ c: x, li: 0 }], [{ c: y, li: 1 }], false);
+    T("Ordre de pose : l'adversaire mène, il révèle d'abord", S.log.some(l => /Révélations : L'adversaire d'abord/.test(typeof l === "string" ? l : l.t || "")), S.log.slice(0, 4).map(l => typeof l === "string" ? l : l.t).join(" | ")); }
+  { const seen = new Set(); for (let k = 0; k < 40; k++) { fresh(); S.turn = 2; RNG = mulberry(k + 1); const x = card(plain[0], 1), y = card(plain[1], 1); S.hand.p = [x]; S.hand.e = [y];
+      await resolveTurn([{ c: x, li: 0 }], [{ c: y, li: 1 }], false); const l = S.log.map(l => typeof l === "string" ? l : l.t || "").find(l => /^Révélations :/.test(l)); if (l) seen.add(/L'adversaire/.test(l) ? "e" : "p"); }
+    T("Ordre de pose : égalité parfaite, l'un ou l'autre au tirage", seen.has("p") && seen.has("e"), [...seen].join()); }
+  /* 1e. Cronos ne dévore que les cartes révélées : ses cartes posées après lui, et les cartes adverses pas encore révélées, lui échappent */
+  fresh(); S.turn = 5; { put("p", 1, plain[3], 3); const old = put("e", 2, plain[2], 2); const cr = card("cronos"), x = card(plain[0], 2), y = card(plain[1], 2); S.hand.p = [cr, x]; S.hand.e = [y];
+    await resolveTurn([{ c: cr, li: 0 }, { c: x, li: 1 }], [{ c: y, li: 2 }], false);
+    T("Cronos : sa carte posée après lui et la carte adverse encore cachée survivent, la carte adverse déjà en jeu est dévorée", S.board.p[1].includes(x) && S.board.e[2].includes(y) && !S.board.e[2].includes(old) && !S.board.p[1].some(c => c.id === plain[3]), JSON.stringify(S.board.p[1].map(c => c.id)) + " " + JSON.stringify(S.board.e[2].map(c => c.id))); }
+  /* 1f. Replays et Défi du jour enregistrés avant alpha-0.56 : rejoués avec l'ancien ordre (lieu par lieu) */
+  T("Ordre de pose : anciennes parties reconnues (alpha-0.55 et avant)", buildNum("alpha-0.55") < REVEAL_PLAY_ORDER && buildNum("alpha-0.56") === REVEAL_PLAY_ORDER && buildNum("") < REVEAL_PLAY_ORDER && buildNum(BUILD) >= REVEAL_PLAY_ORDER, BUILD);
+  fresh(); S.turn = 6; S.legacyOrder = true; { const a = card(plain[0], 1), b = card(plain[1], 1), n = card("nike"), ap = card("aphrodite"); S.hand.p = [a, b, n, ap];
+    await resolveTurn([{ c: a, li: 1 }, { c: b, li: 1 }, { c: n, li: 0 }, { c: ap, li: 2 }], [], false); const nk = find("p", "nike"); S.legacyOrder = false;
+    T("Ancien ordre (replays d'avant) : Nike à gauche se révèle avant le milieu, Aphrodite rejoue une carte du milieu (Nike reste à 7)", nk && nk.pow === 7, nk && nk.pow); }
   /* 2. Aphrodite seule en début de tour → aucun effet */
   fresh(); S.turn = 4; { const ap = card("aphrodite"); S.hand.p = [ap]; const before = JSON.stringify(S.board);
     await resolveTurn([{ c: ap, li: 0 }], [], false); const a = find("p", "aphrodite"); T("Aphrodite seule : aucun effet", a && a.pow === 2 && S.board.p.flat().length === 1 && !before.includes('"id":"aphrodite"'), a && a.pow); }
@@ -382,7 +402,7 @@ async function inPage() {
   fresh(); S.turn = 6; { put("e", 0, "nemesis"); const a = card("ananke"); S.hand.p = [a]; await resolveTurn([{ c: a, li: 0 }], [], false);
     T("Ananké : avec une Nemesis adverse au même lieu, elle perd le lieu", leader(0) === "e" && nemInv(0), `${total("p", 0)} contre ${total("e", 0)}`); }
   /* A4. Apsu adverse posée après elle → Ananké reste à 1 ; déjà posée avant elle → rien ; Apsu, Veillée des Chaînes pareil */
-  for (const id of ["apsu", "apsu_n"]) { fresh(); S.turn = 6; { const a = card("ananke"), ap = card(id); S.hand.p = [a]; S.hand.e = [ap]; await resolveTurn([{ c: a, li: 0 }], [{ c: ap, li: 0 }], false);
+  for (const id of ["apsu", "apsu_n"]) { fresh(); S.turn = 6; put("p", 1, plain[1], 3); /* le joueur mène : il révèle d'abord (ordre de pose, 1er décembre) */ { const a = card("ananke"), ap = card(id); S.hand.p = [a]; S.hand.e = [ap]; await resolveTurn([{ c: a, li: 0 }], [{ c: ap, li: 0 }], false);
       T(`Ananké : ${id} adverse posée après elle → elle reste à 1`, a.neg && cardPow("p", 0, a) === 1, `${cardPow("p", 0, a)}, neg ${a.neg}`); }
     fresh(); S.turn = 6; { put("e", 0, id); const a = card("ananke"); S.hand.p = [a]; await resolveTurn([{ c: a, li: 0 }], [], false); S.final = true; const v = cardPow("p", 0, a); S.final = false;
       T(`Ananké : ${id} déjà posée avant elle → ne l'atteint pas (une Révélation n'agit qu'une fois)`, !a.neg && v === Math.min(total("e", 0) + 1, 9), `${v}, neg ${a.neg}`); } }
