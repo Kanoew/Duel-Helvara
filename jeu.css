@@ -1212,3 +1212,16 @@ html.faible :is(.zoomwrap,.t-zoomwrap,.gzloc) .zoominfo{backdrop-filter:blur(4px
 .chcard{border-color:rgba(111,184,222,.5)!important;background:linear-gradient(135deg,rgba(111,184,222,.16),rgba(17,24,39,.85) 60%)!important}
 /* Bouton de partage (24 novembre) : fin de partie gagnée */
 .result .sharebtn{display:block;margin:10px auto 0;min-width:60%}
+/* Synchronisation : choix entre deux versions de la progression (hors de #app), journal dans les réglages */
+.syncdlg{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,14,.78)}
+.syncbox{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--deep);border:1px solid var(--warm);border-radius:16px;padding:16px;color:var(--frost)}
+.syncbox h2{font-family:var(--sc);font-size:20px;margin:0 0 8px}
+.syncbox p{color:var(--mist);font-size:14px;margin:0 0 12px}
+.synccols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.synccols>div{display:flex;flex-direction:column;gap:8px;background:var(--lake);border:1px solid var(--line);border-radius:12px;padding:10px}
+.synccols h3{font-size:14px;margin:0;color:var(--warm)}
+.synccols ul{margin:0;padding-left:16px;font-size:13px;line-height:1.45;flex:1}
+@media (max-width:420px){ .synccols{grid-template-columns:1fr} }
+.slog{margin-top:6px}
+.slog summary{cursor:pointer}
+.sloglist{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.5;max-height:220px;overflow:auto}

@@ -414,22 +414,113 @@ function lastSaveText(){
 function syncLine(){ const el=document.getElementById("synclast"); if(el) el.textContent=trUI(lastSaveText()); }
 setInterval(syncLine,3000);
 function save(){ if(window.__wiped) return; if(P.decks&&P.decks[P.di]) P.decks[P.di].cards=[...P.deck]; P.at=Date.now(); lsWrite(); dirty=true; clearTimeout(saveTimer); saveTimer=setTimeout(flush,500); }
+/* ======= SYNCHRONISATION ENTRE APPAREILS (1er décembre) =======
+   Avant : la sauvegarde la plus récente gagnait, sans regarder son contenu. Un PC resté sur de vieux chiffres pouvait donc
+   écraser les parties jouées sur le téléphone (et inversement). Maintenant :
+   - cloudAt = heure (at) de la version du compte sur laquelle repose P ; gardée aussi sur l'appareil (BASE_KEY) ;
+   - chaque envoi est conditionnel (setIf) : il ne remplace la sauvegarde du compte que si elle n'a pas bougé depuis ;
+   - au retour au premier plan, le jeu relit le compte et reprend la version d'un autre appareil s'il n'a rien en attente ;
+   - si les deux appareils ont avancé chacun de leur côté, le joueur choisit (jamais pendant une partie) ;
+     la version écartée reste en copie sur l'appareil (BACKUP_KEY) ;
+   - un journal des 30 dernières synchronisations reste sur l'appareil (SLOG_KEY), visible dans les réglages. */
+const BASE_KEY="duel-helvara-save-base", SLOG_KEY="duel-helvara-sync-log", BACKUP_KEY="duel-helvara-save-backup";
+let cloudAt=null, syncConflict=null, conflictEl=null, peekAt=0;
+const sentAts=[];   /* derniers at envoyés : un envoi arrivé au serveur dont la réponse s'est perdue n'est pas un conflit */
+const atOf=d=>d?(Number(d.at)||0):0;
+function baseWrite(at){ cloudAt=at; if(window.__wiped||!lbUid) return; try{ localStorage.setItem(BASE_KEY,JSON.stringify({uid:lbUid,at})); }catch(e){} }
+function baseRead(uid){ try{ const b=JSON.parse(localStorage.getItem(BASE_KEY)); return b&&b.uid===uid&&Number.isFinite(b.at)?b.at:null; }catch(e){ return null; } }
+function slog(k,d){ if(window.__wiped||window.__sandbox) return; d=d||P; const n=v=>Number.isFinite(+v)?Math.floor(+v):0;
+  try{ const l=JSON.parse(localStorage.getItem(SLOG_KEY)); const a=Array.isArray(l)?l:[]; a.push({t:Date.now(),k,at:atOf(d),s:typeof d.season==="string"?d.season.slice(0,7):"",sw:n(d.sw),w:n(d.w)}); localStorage.setItem(SLOG_KEY,JSON.stringify(a.slice(-30))); }catch(e){} }
+const inGameNow=()=>typeof S!=="undefined"&&!!S&&!S.over;
+/* Envoi conditionnel. "ok", ou "conflict" (syncConflict rempli) ; une erreur réseau est relancée à l'appelant. */
+async function pushSave(d){
+  if(!atOf(d)){ d.at=P.at=Date.now(); lsWrite(); }   /* profil neuf ou très ancien : il lui faut une heure pour l'envoi conditionnel */
+  const at=atOf(d); sentAts.push(at); if(sentAts.length>20) sentAts.shift();
+  if(!dbDoc.setIf){ await dbDoc.set(d); baseWrite(at); return "ok"; }
+  for(let i=0;i<2;i++){
+    if(await dbDoc.setIf(d,cloudAt||0)){ baseWrite(at); return "ok"; }
+    const snap=await dbDoc.get(), c=snap.exists?snap.data():null, cAt=atOf(c);
+    if(!c){ cloudAt=0; continue; }                                   /* sauvegarde du compte disparue : on la recrée */
+    if(cAt===0){ backup(c); await dbDoc.set(d); baseWrite(at); return "ok"; }   /* très ancienne sauvegarde sans heure (copie gardée) */
+    if(sentAts.includes(cAt)){ if(cAt>at){ baseWrite(cAt); return "ok"; } cloudAt=cAt; continue; }   /* notre propre envoi précédent (s'il est plus récent que celui-ci, on ne revient pas en arrière) */
+    syncConflict={cloud:c}; return "conflict";
+  }
+  syncConflict={cloud:(await dbDoc.get()).data()||null}; return "conflict";
+}
+function backup(d){ if(window.__wiped||!d) return; try{ localStorage.setItem(BACKUP_KEY,JSON.stringify({t:Date.now(),data:d})); }catch(e){} }
 async function flush(){
-  if(!dbDoc) return;
+  if(window.__wiped||!dbDoc||syncConflict||cloudAt===null) return;   /* cloudAt null : le chargement n'a pas encore choisi (initStore relance ensuite) */
   if(writing){ again=true; return; }
   writing=true; dirty=false; clearTimeout(saveTimer);
   clearTimeout(syncSlow); syncSlow=setTimeout(()=>{ if(writing&&!document.hidden) syncShow("wait"); },1200);
-  let okSend=false;
-  try{ await dbDoc.set(dataOf()); store="cloud"; retryMs=3000; okSend=true; lastSaveAt=Date.now(); }
-  catch(e){ store="local"; dirty=true; saveTimer=setTimeout(flush,retryMs); retryMs=Math.min(60000,retryMs*2); }
+  let res="fail"; const d=dataOf();
+  try{ res=await pushSave(d); }catch(e){ res="fail"; }
   clearTimeout(syncSlow);
-  if(okSend){ if(!dirty&&!again) syncShow("ok"); } else syncShow("fail");
+  if(res==="ok"){ store="cloud"; retryMs=3000; lastSaveAt=Date.now(); slog("ok",d); if(!dirty&&!again) syncShow("ok"); }
+  else if(res==="conflict"){ dirty=true; again=false; slog("conflict",syncConflict.cloud||{}); syncShow(null); showConflict(); }
+  else { store="local"; dirty=true; slog("fail",d); saveTimer=setTimeout(flush,retryMs); retryMs=Math.min(60000,retryMs*2); syncShow("fail"); }
   writing=false; syncLine();
   if(again){ again=false; flush(); }
 }
 function flushNow(){ if(!window.__wiped&&dirty&&dbDoc) flush(); }
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden) flushNow(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) flushNow(); else if(dirty) flushNow(); else cloudPeek(true); });
 addEventListener("pagehide", flushNow);
+addEventListener("focus", ()=>cloudPeek());
+/* Reprend la version du compte (écrite par un autre appareil) */
+function adoptCloud(c,k){
+  dirty=false; clearTimeout(saveTimer); migratedNote=""; seasonNote=""; store="cloud"; P=clean(c); const ns=checkSeason()|ensureQuests(); lsWrite(); baseWrite(atOf(c)); slog(k,c);
+  if(P._migrated||ns){ dirty=true; flush(); } delete P._migrated;
+}
+/* Relit le compte (au retour au premier plan, en revenant à l'accueil) : un autre appareil a-t-il joué entre-temps ?
+   Jamais pendant une partie ni avec un envoi en attente : dans ces cas, l'envoi conditionnel verra la différence. */
+async function cloudPeek(force){
+  if(!dbDoc||!dbDoc.getAt||cloudAt===null||syncConflict||writing||dirty||document.hidden||inGameNow()) return;
+  if(!force&&Date.now()-peekAt<20000) return; peekAt=Date.now();
+  try{
+    const cAt=await dbDoc.getAt(); if(cAt===null||cAt===cloudAt) return;
+    if(cAt===atOf(P)){ baseWrite(cAt); return; }
+    if(writing||dirty||syncConflict||inGameNow()) return;
+    const snap=await dbDoc.get(); if(!snap.exists||writing||dirty||syncConflict||inGameNow()) return;
+    adoptCloud(snap.data(),"adopt"); render();
+  }catch(e){}
+}
+/* Choix entre les deux versions : fenêtre hors de #app (render() ne l'efface pas), jamais pendant une partie */
+function syncSum(d){
+  const n=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0, en=LANG==="en", at=atOf(d);
+  const when=at?new Date(at).toLocaleString(en?"en-GB":"fr-CH",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"?";
+  const lv=Math.min(MAXLV,d.rv===2?n(d.lv):migrateLv(n(d.lv))), own=Array.isArray(d.owned)?d.owned.length:0;
+  return `<ul><li>${en?"Last change":"Dernière modification"} : <b>${esc(when)}</b></li><li>${en?"Rank":"Rang"} : ${esc(trUI(rankName(lv)))}</li>`+
+    `<li>${en?"Season wins":"Victoires de la saison"} : ${n(d.sw)}</li><li>${en?"Total":"Depuis le début"} : ${n(d.w)} V · ${n(d.l)} D</li>`+
+    `<li>${n(d.chf)} CHF · ${own} ${en?"cards":"cartes"}</li></ul>`;
+}
+function showConflict(){
+  if(!syncConflict||conflictEl) return;
+  if(inGameNow()){ setTimeout(showConflict,2000); return; }
+  const c=syncConflict.cloud||{};
+  conflictEl=document.createElement("div"); conflictEl.className="syncdlg"; conflictEl.setAttribute("role","dialog"); conflictEl.setAttribute("aria-modal","true");
+  conflictEl.innerHTML=`<div class="syncbox"><h2>${trUI("Deux versions de ta progression")}</h2>
+    <p>${trUI("Tu as joué sur un autre appareil pendant que celui-ci avait des changements pas encore envoyés. Choisis la version à garder : l'autre reste en copie sur cet appareil.")}</p>
+    <div class="synccols"><div><h3>${trUI("Cet appareil")}</h3>${syncSum(P)}<button class="primary small" data-k="local">${trUI("Garder cet appareil")}</button></div>
+    <div><h3>${trUI("Ton compte (autre appareil)")}</h3>${syncSum(c)}<button class="primary small" data-k="cloud">${trUI("Garder le compte")}</button></div></div></div>`;
+  conflictEl.addEventListener("click",e=>{ const b=e.target.closest("button[data-k]"); if(b) resolveConflict(b.dataset.k); });
+  document.body.appendChild(conflictEl);
+}
+function resolveConflict(k){
+  if(!syncConflict) return; const c=syncConflict.cloud; syncConflict=null;
+  if(conflictEl){ conflictEl.remove(); conflictEl=null; }
+  backup(k==="local"?c:dataOf());
+  if(k==="cloud"&&c){ dirty=false; clearTimeout(saveTimer); adoptCloud(c,"keepCloud"); }
+  else { cloudAt=atOf(c); slog("keepLocal"); save(); }
+  sfx("click"); render();
+}
+const SLOG_TXT={load:["chargée du compte","loaded from account"],local:["envoyée depuis cet appareil","sent from this device"],ok:["envoi réussi","upload OK"],fail:["envoi raté (retenté)","upload failed (retrying)"],
+  conflict:["deux versions : choix demandé","two versions: choice asked"],adopt:["reprise du compte (autre appareil)","taken from account (other device)"],keepLocal:["gardé : cet appareil","kept: this device"],keepCloud:["gardé : le compte","kept: account"]};
+function slogHTML(){
+  let l=[]; try{ l=JSON.parse(localStorage.getItem(SLOG_KEY))||[]; }catch(e){} if(!Array.isArray(l)) l=[];
+  const en=LANG==="en", f=t=>new Date(t).toLocaleString(en?"en-GB":"fr-CH",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  if(!l.length) return `<p class="hint">${trUI("Rien pour l'instant.")}</p>`;
+  return `<ol class="sloglist">${l.slice().reverse().map(e=>{ const t=SLOG_TXT[e.k]; return `<li>${esc(f(e.t))} · ${esc(t?t[en?1:0]:String(e.k))} · ${esc(String(e.s))} · ${e.sw|0} V ${en?"(season)":"(saison)"} · ${e.w|0} V</li>`; }).join("")}</ol>`;
+}
 async function initStore(){
   if(window.__sandbox) return;   /* bac à sable (?date=) : ni lecture ni écriture du compte */
   try{
@@ -440,18 +531,30 @@ async function initStore(){
     lbUid=uid;
     dbDoc=db.doc("data/users/"+uid+"/save");
     const snap=await dbDoc.get(), loc=lsRead(); let owner=null; try{ owner=localStorage.getItem(OWNER_KEY); }catch(e){}
-    const cloudAt=snap.exists?Number((snap.data()||{}).at)||0:0, localNewer=owner===uid&&!!loc&&(Number(loc.at)||0)>cloudAt;
-    if(snap.exists&&!localNewer){ migratedNote=""; seasonNote=""; P=clean(snap.data()); const ns=checkSeason()|ensureQuests(); lsWrite(); if(P._migrated||ns) await dbDoc.set(dataOf()); }
-    else await dbDoc.set(dataOf());
+    const cloud=snap.exists?snap.data():null, cAt=atOf(cloud), mine=owner===uid&&!!loc, lAt=mine?atOf(loc):0, base=mine?baseRead(uid):null;
+    /* Qui a avancé depuis la dernière synchronisation de cet appareil (base) ? */
+    let mode;
+    if(!cloud) mode="push";
+    else if(!mine||lAt===cAt) mode="cloud";
+    else if(base===null) mode=lAt>cAt?"push":"cloud";   /* première ouverture avec cette version du jeu : l'ancienne règle */
+    else if(base===cAt) mode="push";                     /* le compte n'a pas bougé : on envoie ce que cet appareil a fait */
+    else if(base===lAt) mode="cloud";                    /* cet appareil n'a rien fait depuis : on reprend le compte */
+    else mode="conflict";                                /* les deux ont avancé : le joueur choisit */
+    if(mode==="cloud") adoptCloud(cloud,"load");
+    else if(mode==="push"){ cloudAt=cAt; writing=true; let r; try{ r=await pushSave(dataOf()); } finally{ writing=false; }
+      if(r==="conflict"){ dirty=true; again=false; slog("conflict",syncConflict.cloud||{}); } else slog("local"); }
+    else { cloudAt=cAt; syncConflict={cloud}; dirty=true; slog("conflict",cloud); }
     try{ localStorage.setItem(OWNER_KEY,uid); }catch(e){}
     delete P._migrated; store="cloud"; lbInit(db,uid); render();
+    if(syncConflict) showConflict(); else if(dirty||again){ again=false; flush(); }   /* une sauvegarde faite pendant le chargement */
   }catch(e){ store="local"; if(P._migrated) save(); lbCanWrite=false; try{ const db=await window.claude.use("db"); if(db&&lbUid) lbInit(db,lbUid); }catch(_){ } render(); }
 }
 
 function accountHTML(){
   if(window.__sandbox) return "Mode test : rien n'est sauvegardé (ni sur cet appareil, ni sur ton compte).";
   const h=window.helvara;
-  return accountMain(h)+` <div class="synclast" id="synclast">${esc(trUI(lastSaveText()))}</div>`;
+  return accountMain(h)+` <div class="synclast" id="synclast">${esc(trUI(lastSaveText()))}</div>`+
+    (dbDoc?`<details class="slog"><summary>${trUI("Journal de synchronisation")}</summary>${slogHTML()}</details>`:"");
 }
 function accountMain(h){
   if(store==="cloud"&&h&&h.google) return `Progression sauvegardée sur ton compte Google${h.email?` (${esc(h.email)})`:""}. <button class="toggle" data-act="glogout">Se déconnecter</button>`;

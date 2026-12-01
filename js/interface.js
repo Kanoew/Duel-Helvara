@@ -1341,7 +1341,7 @@ document.addEventListener("click", e=>{
     case "notedismiss": { const t=[seasonNote,dailyNote,migratedNote].filter(Boolean)[+el.dataset.t]; if(t) notesGone.add(t); sfx("click"); render(); return; }
     case "logtoggle": if(S){ logOpen=!logOpen; sfx("click"); render(); } return;
     case "locinfo": if(S&&screen==="play"){ gz="l"+el.dataset.li; sfx("select"); render(); } return;
-    case "go": { const to=el.dataset.to; packFocus=null; if(to==="board"||to==="home") lbRefresh(); sheet=null; if(to!=="home"){ seasonNote=""; dailyNote=""; } if(to==="home"&&S&&S.over) S.over.closed=true; screen=to; deckMsg=""; editName=false; migratedNote=to==="home"?migratedNote:""; sfx("click"); render(); window.scrollTo(0,0); return; }
+    case "go": { const to=el.dataset.to; packFocus=null; if(to==="board"||to==="home") lbRefresh(); if(to==="home") cloudPeek(); sheet=null; if(to!=="home"){ seasonNote=""; dailyNote=""; } if(to==="home"&&S&&S.over) S.over.closed=true; screen=to; deckMsg=""; editName=false; migratedNote=to==="home"?migratedNote:""; sfx("click"); render(); window.scrollTo(0,0); return; }
     case "rpstart": { const ok=rpStart(+el.dataset.t); if(!ok){ sfx("debuff"); seasonNote="Termine ou quitte ta partie en cours avant de revoir une partie."; screen="home"; } else sfx("click"); render(); window.scrollTo(0,0); return; }
     case "rpnext": if(S&&S.rp&&!S.busy) rpStep().then(()=>{ render(); }); return;
     case "rpauto": if(S&&S.rp){ S.rp.auto=!S.rp.auto; sfx("click"); render(); if(S.rp.auto) rpAuto(); } return;
