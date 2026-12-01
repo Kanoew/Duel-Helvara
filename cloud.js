@@ -11,7 +11,7 @@
 
   // État de connexion lu par le pied de page du jeu.
   const auth = window.helvara = { ready:false, google:false, email:null, error:null, signIn(){}, signOut(){} };
-  const LOCAL_KEYS = ["duel-helvara-save-v1", "duel-helvara-mp", "duel-helvara-save-owner"];
+  const LOCAL_KEYS = ["duel-helvara-save-v1", "duel-helvara-mp", "duel-helvara-save-owner", "duel-helvara-save-base", "duel-helvara-sync-log", "duel-helvara-save-backup"];
   const wipeLocal = () => { window.__wiped = true; try { LOCAL_KEYS.forEach(k => localStorage.removeItem(k)); } catch(e) {} };
   // Hors ligne : « supprimer mon compte » efface la copie locale.
   auth.deleteAccount = async () => { wipeLocal(); location.replace(home()); return { ok:true }; };
@@ -21,8 +21,16 @@
     return; // pas de window.claude : le jeu passe en mode local, comme avant
   }
 
+  /* Envoi qui survit à la fermeture : quand la page passe en arrière-plan (appli quittée, écran éteint), le téléphone peut la
+     figer ou la fermer avant la fin d'un envoi. Avec keepalive, le navigateur termine l'envoi tout seul.
+     Limite du navigateur : 64 Ko par envoi (une sauvegarde pèse environ 15 Ko) ; au-delà, envoi normal. */
+  const keepFetch = (input, init) => {
+    try { if(document.visibilityState === "hidden" && init && typeof init.body === "string" && init.body.length < 60000) init = Object.assign({}, init, { keepalive:true }); } catch(e) {}
+    return fetch(input, init);
+  };
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-    auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"pkce" }
+    auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"pkce" },
+    global: { fetch: keepFetch }
   });
 
   function readUser(user){
@@ -82,8 +90,8 @@
 
   auth.signOut = async () => {
     await sb.auth.signOut().catch(() => {});
-    // La progression reste sur le compte Google ; l'appareil repart d'une partie vierge.
-    try { localStorage.removeItem("duel-helvara-save-v1"); localStorage.removeItem("duel-helvara-mp"); localStorage.removeItem("duel-helvara-save-owner"); } catch(e) {}
+    // La progression reste sur le compte Google ; l'appareil repart d'une partie vierge (journal et copie de secours compris).
+    wipeLocal();
     location.replace(home());
   };
 
@@ -123,6 +131,26 @@
           }
           const { error } = await sb.from(table).upsert({ user_id:id, data:obj, updated_at:new Date().toISOString() });
           if(error) throw fail(error);
+        },
+        /* Sauvegarde seulement : heure (at) de la version du compte, sans tout télécharger. null s'il n'y a pas de sauvegarde. */
+        async getAt(){
+          const { data, error } = await sb.from(table).select("at:data->at").eq("user_id", id).maybeSingle();
+          if(error) throw fail(error);
+          return data ? (Number(data.at) || 0) : null;
+        },
+        /* Envoi conditionnel : la sauvegarde du compte n'est remplacée que si elle est encore celle que ce jeu a lue ou écrite
+           en dernier (même at). Sinon un autre appareil l'a changée entre-temps : rien n'est écrit et la réponse est false.
+           base 0 : le compte n'a pas encore de sauvegarde (ajout seulement). Une seule requête, donc pas de course entre deux appareils. */
+        async setIf(obj, base){
+          const now = new Date().toISOString();
+          if(!base){
+            const { error } = await sb.from(table).insert({ user_id:id, data:obj, updated_at:now });
+            if(error){ if(error.code === "23505") return false; throw fail(error); }
+            return true;
+          }
+          const { data, error } = await sb.from(table).update({ data:obj, updated_at:now }).eq("user_id", id).eq("data->>at", String(base)).select("user_id");
+          if(error) throw fail(error);
+          return !!(data && data.length);
         }
       };
     },

@@ -267,6 +267,7 @@ Détail et inventaire de ce qu'un joueur peut modifier : `docs/anti-triche.md`.
 - ✅ Nike, l'Élan de la Victoire (3/3) et IA de Jugement corrigée : Jugement 46,6 → 48,6 %.
 
 ### 21 novembre
+- 🟣 🛠️ **Synchronisation entre appareils** (1er décembre, passée avant le reste : sans elle, un joueur sur deux appareils peut perdre des parties). Codée sur la branche de travail : envoi qui survit à la fermeture de l'appli, relecture du compte au retour à l'écran, envoi conditionnel (plus d'écrasement à l'aveugle), choix entre deux versions si les deux appareils ont avancé, journal des 30 dernières synchronisations dans les réglages. Détail dans `docs/reference-technique.md` (« Sauvegarde et synchronisation »). 👤 À essayer : jouer sur le téléphone, fermer l'appli tout de suite, ouvrir sur PC.
 - ✅ Agents : `balance-reviewer` et `playtest-qa` sur Sonnet, règle de délégation dans `CLAUDE.md`.
 - ✅ Accueil des nouveaux joueurs (3.4) : fin de la Première Brûlure, pastille ⏳, aperçu du bonus au glisser-déposer, Défi du jour (`alpha-0.49`).
 - ✅ Deux tests de l'IA autour de Nike échouaient par moments : rendus fiables le 24 novembre (voir plus bas).
@@ -282,3 +283,6 @@ Détail et inventaire de ce qu'un joueur peut modifier : `docs/anti-triche.md`.
 - ✅ Défi du jour et nouveau Tirage : sortie pour tous le 15 décembre. Le test de durée de l'ouverture d'une ultra-légendaire suit maintenant le Tirage actif (4,6 s avec l'ombre de Tiamat).
 - ✅ Bouton de partage (victoire, carte tirée) : image dessinée dans le téléphone, menu de partage du téléphone (voir 3.5).
 - ✅ Séquences du trailer et captures itch.io enregistrées (`outils/enregistrer-sequences.js`).
+
+### 1er décembre
+- ✅ Écart de victoires signalé par Jordan (37 → 23) : la nouvelle saison de décembre avait remis les compteurs à zéro à minuit (31 parties comptées par le serveur depuis, 23 V · 7 D · 1 É). Mais le décalage PC / téléphone qu'il voit depuis longtemps est un vrai bug : voir « Synchronisation entre appareils » (section 3).
