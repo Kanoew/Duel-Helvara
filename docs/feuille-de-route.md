@@ -125,7 +125,7 @@ Côté code, **c'est fait** (24 novembre, `alpha-0.50`), en avant-première seul
 - ✅ **Date de sortie de la Chronique : 15 décembre** (choix de Jordan, 24 novembre), avec le Défi du jour et le nouveau Tirage.
 - ✅ **Histoire, rivaux et boss** (dossiers de Jordan, 1er décembre) : Mira « La Zélote d'Helvara », Clara « L'Embuscade », **Gorrak** « La Bête du Trône » (charognard primordial, all-in, deck prêt « Tout miser », portrait `images/avatars/rivaux/gorrak.webp`, jamais tiré hors de la Chronique). Accroche, phrase de fin et phrase de lore de la Loi du Trône à l'écran. Récompenses et titre inchangés. Textes anglais traduits par Claude : 👤 à relire.
 - ✅ **Répliques des rivaux** : 4 par tempérament quand il jure, 2 quand tu relèves son Serment (affichées dans la bulle de ton Serment), 2 quand il perd son Serment (fin de partie). Gorrak a sa propre voix : entrée en match, Serment, Serment relevé, défaite, victoire.
-- 🟣 👤 Deck de Gorrak à valider : aujourd'hui le deck prêt « Tout miser » (Prométhée, Jordan, L'Esquille, Araignée de cristal, Arès, Le Troll, Yarden Weiss, Pele, La Mère de Cendre, Nergal, Apsu, L'Écorché Silencieux), comme Exodus avant lui.
+- ✅ 👤 Deck de Gorrak validé par Jordan le 1er décembre : le deck prêt « Tout miser » (Prométhée, Jordan, L'Esquille, Araignée de cristal, Arès, Le Troll, Yarden Weiss, Pele, La Mère de Cendre, Nergal, Apsu, L'Écorché Silencieux), comme Exodus avant lui.
 - ✅ Départage d'un 2 contre 2 au boss : la puissance totale, comme d'habitude (confirmé par Jordan le 24 novembre).
 
 ### 3.4 🟣 🛠️ Accueil des nouveaux joueurs
