@@ -131,13 +131,13 @@ const dailyDone=()=>!!(P.dy&&P.dy.d===today());
    en silence avec les coups gardés dans P.dy.run (les tiens, ceux de l'IA et les deux Serments), comme la reprise d'un duel en ligne */
 function dailySave(){
   if((window.__wiped&&!window.__sandbox)||!S||!S.daily||S.rs||!S.rec||!P.dy||P.dy.d!==S.daily.d||P.dy.res!=="abandon") return;
-  P.dy.run={turns:S.rec.turns.map(t=>({p:t.p,e:t.e,sw:t.sw})),op:S.rec.op||null,oe:S.rec.oe||null}; save();
+  P.dy.run={v:S.legacyOrder?"ancien-ordre":BUILD,turns:S.rec.turns.map(t=>({p:t.p,e:t.e,sw:t.sw})),op:S.rec.op||null,oe:S.rec.oe||null}; save();
 }
 const dailyResumable=()=>!!(P.dy&&P.dy.d===today()&&P.dy.res==="abandon"&&P.dy.run&&!(S&&S.daily&&!S.over));
 async function dailyResume(){
   if(!dailyResumable()) return false;
   const run=P.dy.run; newGame({daily:true,resume:true}); if(!S||!S.daily) return false;
-  S.rs=run; quiet=true;
+  S.rs=run; quiet=true; S.legacyOrder=buildNum(run.v)<REVEAL_PLAY_ORDER;   /* défi commencé avant le nouvel ordre de révélation : rejoué avec l'ancien */
   try{
     for(const t of run.turns){ if(S.over) break;
       if(run.op&&run.op.t===S.turn&&S.oath==null) swearOath("p",run.op.li);
@@ -886,8 +886,8 @@ function revealFx(s,li,c,opts={}){
     case "qetesh_r": c.midnight=S.turn+1; note="minuit : charmera la carte la plus forte au tour suivant"; snd="void"; break;
     case "ulqetjor_r": { const t=strongest(targets.filter(x=>pw(o,li,x)<=5&&!charmOf(x)),o,li); if(t){ t.charm=s; delete t.charmBy; note=`charme ${nm(t)}`; snd="void"; } break; }
     case "echidna": { const ts=S.hand[s].filter(x=>CARDS[x.id].cost<=1); ts.forEach(x=>discard(s,x)); if(ts.length){ c.pow+=2*ts.length; (c.mods=c.mods||[]).push({v:2*ts.length,src:"Echidna"}); note=`défausse ${ts.map(nm).join(" et ")}, +${2*ts.length}`; snd="void"; } break; }
-    case "cronos": { /* dévore les deux autres lieux : toutes les cartes, des deux côtés, révélées ou non (protections normales : Fatalité, Eir, Calypso X Jordan, Sauvabelin, Baldur…) ; Styx d'un lieu est détruite en dernier pour que ses cartes Jugement adverses reviennent encore */
-      let n=0; for(let i=0;i<3;i++){ if(i===li) continue; for(const side of [o,s]){ const cs=S.board[side][i].slice().sort((a,b)=>(eid(a)==="styx")-(eid(b)==="styx")); for(const x of cs) if(destroy(side,i,x)) n++; } }
+    case "cronos": { /* dévore les deux autres lieux : toutes les cartes RÉVÉLÉES, des deux côtés (depuis le 1er décembre, une carte posée mais pas encore révélée n'est pas encore en jeu : elle échappe à Cronos et se révèle ensuite normalement ; protections normales : Fatalité, Eir, Calypso X Jordan, Sauvabelin, Baldur…) ; Styx d'un lieu est détruite en dernier pour que ses cartes Jugement adverses reviennent encore */
+      let n=0; for(let i=0;i<3;i++){ if(i===li) continue; for(const side of [o,s]){ const cs=S.board[side][i].slice().sort((a,b)=>(eid(a)==="styx")-(eid(b)==="styx")); for(const x of cs) if((x.rev||S.legacyOrder)&&destroy(side,i,x)) n++; } }
       if(n){ note=`dévore ${n} carte${n>1?"s":""}`; snd="destroy"; } break; }
     case "izanami": { const low=S.hand[s].length?Math.min(...S.hand[s].map(x=>CARDS[x.id].pow)):null; const t=low==null?null:gPick(S.hand[s].filter(x=>CARDS[x.id].pow===low)); if(t){ discard(s,t); note=`défausse ${nm(t)}`; snd="void"; } break; }
     case "loki": { const lost=[]; for(const side of [s,o]){ const hi=S.hand[side].length?Math.max(...S.hand[side].map(x=>CARDS[x.id].cost)):null; const t=hi==null?null:gPick(S.hand[side].filter(x=>CARDS[x.id].cost===hi)); if(t){ discard(side,t); lost.push(nm(t)); } } if(lost.length){ note=`chacun défausse sa plus chère : ${lost.join(" et ")}`; snd="void"; } break; }
@@ -1285,8 +1285,8 @@ function aiPlan(me="e",tierOv){
     if(locIs(li,"autel")){ pow=CARDS[c.id].pow+NZ.get(c)[li]; hit=0; adj=Math.min(adj,0)-(/Révélation :/.test(d.fx||"")?5:d.fx?2.5:0); }   /* Autel du Silence : seule la puissance de base compte (les calculs d'effet ci-dessus ne valent rien ici) */
     return {cost,pow,hit,adj};
   };
-  /* ordre de pose : les préparatrices d'abord, Pandore et Nike en dernier, puis les plus chères */
-  const late=c=>c.id==="tezcatlipoca"||c.id==="horus"?-1:c.id==="pandore"?3:c.id==="aphrodite"||c.id==="anahita"?2:isNike(c.id)?1:0, prepFor=(c,cs)=>(AI_PAY[c.id]||[]).some(p=>cs.some(x=>x.id===p.a))?1:0;
+  /* ordre de pose (c'est aussi l'ordre de révélation depuis le 1er décembre) : Cronos tout d'abord (ses propres cartes posées après lui lui échappent), les préparatrices, Pandore et Nike en dernier, puis les plus chères */
+  const late=c=>c.id==="cronos"?-2:c.id==="tezcatlipoca"||c.id==="horus"?-1:c.id==="pandore"?3:c.id==="aphrodite"||c.id==="anahita"?2:isNike(c.id)?1:0, prepFor=(c,cs)=>(AI_PAY[c.id]||[]).some(p=>cs.some(x=>x.id===p.a))?1:0;
   const order=cs=>cs.slice().sort((a,b)=>late(a)-late(b)||prepFor(a,cs)-prepFor(b,cs)||CARDS[b.id].cost-CARDS[a.id].cost);
   const winP=(add,hit)=>{ const p=[0,1,2].map(li=>{ let m=me0[li]+add[li]+meFut[li]-(op0[li]-hit[li]+opFut[li]); if(nemInv(li)) m=-m; return 1/(1+Math.exp(-1.6*m/sd)); });
     return winOdds(p); };
@@ -1349,6 +1349,18 @@ async function endTurn(){
   const mine=S.staged.slice(); if(S.swimP) mine.swim=S.swimP;
   await resolveTurn(mine, aiPlan(), true);
 }
+/* Qui révèle en premier (décision de Jordan, 1er décembre) : celui qui mène avant les révélations du tour (lieux gagnés, Loi du Trône comprise, puis puissance totale ;
+   les cartes posées ce tour, encore cachées, comptent pour 0). Égalité parfaite : tirage au sort avec rnd(), le hasard partagé de la partie (même résultat chez les deux joueurs
+   d'un duel : dflt est toujours le côté de l'hôte). Partie guidée : le joueur d'abord, sans tirage. */
+function revealFirst(dflt){
+  let a=0, b=0, ta=0, tb=0;
+  for(let li=0;li<3;li++){ const w=leader(li); if(w==="p") a+=locW(li); else if(w==="e") b+=locW(li); ta+=total("p",li); tb+=total("e",li); }
+  if(a!==b) return a>b?"p":"e"; if(ta!==tb) return ta>tb?"p":"e";
+  if(S.tut) return "p";
+  return rnd()<0.5?dflt:opp(dflt); }
+/* Version du jeu d'une partie enregistrée (« alpha-0.56 » → 56) : avant alpha-0.56, les cartes se révélaient lieu par lieu */
+const buildNum=v=>{ const m=/^alpha-0\.(\d+)$/.exec(String(v||"")); return m?+m[1]:0; };
+const REVEAL_PLAY_ORDER=56;
 async function resolveTurn(mine, theirs, animate){
   const wait=ms=>animate?sleep(ms):Promise.resolve();
   if(S.rec&&S.rec.turns.length<S.turn) S.rec.turns.push({p:mine.map(x=>[x.c.id,x.li]),e:theirs.map(x=>[x.c.id,x.li]),sw:mine.swim?[mine.swim.from,mine.swim.li]:null});
@@ -1381,8 +1393,12 @@ async function resolveTurn(mine, theirs, animate){
   if(S.mp){ const o=[["p",mine.oath],["e",theirs.oath]]; if(!S.mp.meHost) o.reverse(); for(const [side,li] of o) if(li!=null) swearOath(side,li); }
   render();
   const dflt=(!S.mp||S.mp.meHost)?"p":"e", queue=[];
-  for(let li=0;li<3;li++){ const f=leader(li)||dflt, g=opp(f);
-    for(const side of [f,g]) for(const x of (side==="p"?mine:theirs)) if(x.li===li&&x.c.id!=="herakles") queue.push([side,x]); }
+  if(S.legacyOrder){   /* ancien ordre (replays et Défi du jour commencés avant le 1er décembre) : lieu par lieu, de gauche à droite, le meneur du lieu d'abord */
+    for(let li=0;li<3;li++){ const f=leader(li)||dflt, g=opp(f);
+      for(const side of [f,g]) for(const x of (side==="p"?mine:theirs)) if(x.li===li&&x.c.id!=="herakles") queue.push([side,x]); } }
+  else { const f=revealFirst(dflt);   /* ordre de pose (décision de Jordan, 1er décembre) : le meneur révèle toutes ses cartes, dans l'ordre où il les a posées, puis l'autre */
+    for(const side of [f,opp(f)]) for(const x of (side==="p"?mine:theirs)) if(x.c.id!=="herakles") queue.push([side,x]);
+    if(mine.some(x=>x.c.id!=="herakles")&&theirs.some(x=>x.c.id!=="herakles")) log(`Révélations : ${who(f)} d'abord, dans l'ordre de pose`); }
   for(const [s,x] of queue){
     await wait(560);
     if(!S.board[s][x.li].includes(x.c)) continue;
@@ -1592,7 +1608,7 @@ function rpStart(t){
     board:{p:[[],[],[]],e:[[],[],[]]}, hand:{p:[],e:[]},
     deck:{p:r.dp.map(mk), e:r.de.map(mk)}, aiTier:r.tier, aiFac:r.fac,
     staged:[], disc:{p:0,e:0}, first:{p:[0,0,0],e:[0,0,0]},
-    log:[], sel:null, info:null, busy:false, over:null, feat:r.feat||null, rp:{r,auto:false,done:false,ok:null}};
+    log:[], sel:null, info:null, busy:false, over:null, feat:r.feat||null, rp:{r,auto:false,done:false,ok:null}, legacyOrder:buildNum(r.v)<REVEAL_PLAY_ORDER};   /* partie enregistrée avant le nouvel ordre de révélation : rejouée avec l'ancien */
   for(let i=0;i<3;i++){draw("p");draw("e");}
   screen="play"; startTurn(); return true;
 }

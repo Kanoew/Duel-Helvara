@@ -294,7 +294,7 @@ function cleanDyRun(r){
   if(!r||typeof r!=="object"||!Array.isArray(r.turns)) return null;
   const pl=l=>Array.isArray(l)?l.filter(x=>Array.isArray(x)&&typeof x[0]==="string"&&CARDS[x[0]]&&(x[1]|0)>=0&&(x[1]|0)<=2).slice(0,12).map(x=>[x[0],x[1]|0]):[];
   const li=v=>Number.isInteger(v)&&v>=0&&v<=2, oa=o=>o&&Number.isInteger(o.t)&&o.t>=1&&o.t<=6&&li(o.li)?{t:o.t,li:o.li}:null;
-  return {turns:r.turns.slice(0,6).map(t=>({p:pl(t&&t.p),e:pl(t&&t.e),sw:t&&Array.isArray(t.sw)&&li(t.sw[0])&&li(t.sw[1])?[t.sw[0],t.sw[1]]:null})),op:oa(r.op),oe:oa(r.oe)};
+  return {v:typeof r.v==="string"?r.v.slice(0,20):"",turns:r.turns.slice(0,6).map(t=>({p:pl(t&&t.p),e:pl(t&&t.e),sw:t&&Array.isArray(t.sw)&&li(t.sw[0])&&li(t.sw[1])?[t.sw[0],t.sw[1]]:null})),op:oa(r.op),oe:oa(r.oe)};
 }
 function dataOf(){ const {_migrated,...d}=P; return d; }
 let seasonNote="";

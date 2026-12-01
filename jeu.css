@@ -1230,3 +1230,5 @@ html.faible :is(.zoomwrap,.t-zoomwrap,.gzloc) .zoominfo{backdrop-filter:blur(4px
 .oathcer .ocr b{color:var(--foe)}
 .oathcer .ocr i{color:#f1ece0}
 .result .endsay{margin:2px 0 10px;text-align:left}
+/* Ordre de pose et de révélation (1er décembre) : rang de chaque carte posée ce tour */
+.mini .ordb{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--warm);color:var(--ink);font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);z-index:2}
