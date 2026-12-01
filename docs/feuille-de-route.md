@@ -115,7 +115,7 @@ Côté code, **c'est terminé** (20 novembre, `alpha-0.46` à `alpha-0.48`) : le
 Côté code, **c'est fait** (24 novembre, `alpha-0.50`), en avant-première seulement (bac à sable ou `?apercu=1`) tant que sa date n'est pas choisie (`NOUV.chronique`, `js/langue-profil.js`). Accès : « Jouer » → « Chronique I · Le Trône ».
 - ✅ **Match 1, le rival de faction** : Mira (Helvara), niveau Initié, +30 CHF.
 - ✅ **Match 2, le rival avec un avantage** : Clara (Désir), niveau Héraut. Sa carte de coût 3 ou moins la plus puissante est déjà en jeu au tour 1 (sans sa Révélation), +50 CHF.
-- ✅ **Match 3, le boss** : Exodus, niveau Avatar, Trône de Tiamat fixé au centre et connu dès le départ, **Loi du Trône** (×2 sur le lieu et dans le décompte, l'IA en tient compte), +120 CHF.
+- ✅ **Match 3, le boss** : Gorrak (depuis le 1er décembre ; avant, Exodus), niveau Avatar, Trône de Tiamat fixé au centre et connu dès le départ, **Loi du Trône** (×2 sur le lieu et dans le décompte, l'IA en tient compte), +120 CHF.
 - ✅ **Deck persistant** (ton deck au départ, figé pour les trois matchs). Une défaite ou une égalité : on rejoue le match, sans pénalité. CHF à la **première** victoire de chaque match seulement. Titre **« Conquérant du Trône »** sur le profil à la première Chronique terminée, qu'on peut ensuite rejouer.
 - ✅ Ni étoiles ni statistiques de cartes (rien n'est envoyé à Supabase) ; les quêtes et le journal des factions comptent ; le Serment suit la règle habituelle, sans CHF (comme le Défi du jour). La progression est gardée dans la sauvegarde (`P.ch`), comme le Blitz.
 - ✅ Difficulté mesurée (IA contre IA, 7 decks prêts, 210 parties par match) : un joueur moyen gagne environ 56 % / 58 % / 44 %, un bon joueur 57 % / 52 % / 43 %.
@@ -123,7 +123,9 @@ Côté code, **c'est fait** (24 novembre, `alpha-0.50`), en avant-première seul
 - ✅ 👤 **Essayée par Jordan sur son téléphone** (24 novembre, `?apercu=1`) : Chronique terminée avec un deck cohérent, titre gagné. Avec un deck Nike, le match 2 a bloqué, surtout par malchance au tirage selon lui. Difficulté jugée correcte : un deck cohérent est nécessaire, et c'est voulu.
 - ✅ 👤 Défi du jour essayé : il se joue avec un deck prêté, le même pour tout le monde (c'est voulu, pour comparer les résultats sur Discord).
 - ✅ **Date de sortie de la Chronique : 15 décembre** (choix de Jordan, 24 novembre), avec le Défi du jour et le nouveau Tirage.
-- 🟣 👤 L’histoire de la Chronique, le choix des rivaux (Mira, Clara, Exodus sont provisoires) et un boss à lui, les textes des trois étapes, les récompenses (30 / 50 / 120 CHF, titre).
+- ✅ **Histoire, rivaux et boss** (dossiers de Jordan, 1er décembre) : Mira « La Zélote d'Helvara », Clara « L'Embuscade », **Gorrak** « La Bête du Trône » (charognard primordial, all-in, deck prêt « Tout miser », portrait `images/avatars/rivaux/gorrak.webp`, jamais tiré hors de la Chronique). Accroche, phrase de fin et phrase de lore de la Loi du Trône à l'écran. Récompenses et titre inchangés. Textes anglais traduits par Claude : 👤 à relire.
+- ✅ **Répliques des rivaux** : 4 par tempérament quand il jure, 2 quand tu relèves son Serment (affichées dans la bulle de ton Serment), 2 quand il perd son Serment (fin de partie). Gorrak a sa propre voix : entrée en match, Serment, Serment relevé, défaite, victoire.
+- 🟣 👤 Deck de Gorrak à valider : aujourd'hui le deck prêt « Tout miser » (Prométhée, Jordan, L'Esquille, Araignée de cristal, Arès, Le Troll, Yarden Weiss, Pele, La Mère de Cendre, Nergal, Apsu, L'Écorché Silencieux), comme Exodus avant lui.
 - ✅ Départage d'un 2 contre 2 au boss : la puissance totale, comme d'habitude (confirmé par Jordan le 24 novembre).
 
 ### 3.4 🟣 🛠️ Accueil des nouveaux joueurs
@@ -153,7 +155,7 @@ Détail et inventaire de ce qu'un joueur peut modifier : `docs/anti-triche.md`.
 - ✅ Le classé en ligne : **un seul classement** pour la sortie (étoiles contre l'IA, plafonnées par le serveur, et contre les humains, sur résultat validé). Un classement « en ligne » séparé viendra plus tard (4.2).
 
 ### 3.5 🟣 Préparer la sortie (en parallèle, sans rien publier)
-- 🟣 👤🛠️ Page itch.io en brouillon : textes FR et EN, captures, prix 0 € et cagnotte.
+- ✅ 👤 Page itch.io : textes FR et EN validés par Jordan le 1er décembre (`docs/page-itch-io.md`, chiffres vérifiés). 🟣 Reste : l'image de couverture (630 × 500), à choisir après le redesign.
 - ✅ 🛠️ **Séquences de jeu enregistrées** (24 novembre, `outils/enregistrer-sequences.js`) : 4 vidéos sur écran de téléphone (780 × 1688, sans son) : Tirage avec une ultra, partie avec un Serment croisé tenu (3 lieux sur 3), boss du Trône jusqu'au titre, Collection ; plus 7 captures fixes pour itch.io. Envoyées à Jordan. On les refait en une commande à chaque nouveauté.
 - 🟣 👤 Le montage du trailer de 30 secondes (et la musique : les vidéos n'ont pas de son).
 - 🟣 👤 Devlog r/gamedev (le seul post possible avant la sortie).

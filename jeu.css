@@ -1225,3 +1225,8 @@ html.faible :is(.zoomwrap,.t-zoomwrap,.gzloc) .zoominfo{backdrop-filter:blur(4px
 .slog{margin-top:6px}
 .slog summary{cursor:pointer}
 .sloglist{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.5;max-height:220px;overflow:auto}
+/* Répliques des rivaux (1er décembre) : réponse du rival dans la cérémonie quand le joueur relève son Serment, réplique en fin de partie */
+.oathcer .ocr{display:flex;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.3;color:var(--mist)}
+.oathcer .ocr b{color:var(--foe)}
+.oathcer .ocr i{color:#f1ece0}
+.result .endsay{margin:2px 0 10px;text-align:left}

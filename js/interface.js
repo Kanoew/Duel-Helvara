@@ -949,6 +949,7 @@ function resultHTML(){
   const se=season(); const t=o.res==="win"?(se?SEASON[se].win:"Victoire"):o.res==="lose"?(se?SEASON[se].lose:"Défaite"):"Égalité";
   return `<div class="veil"><div class="result" role="dialog" aria-label="${t}">
     <h2>${t}</h2>
+    ${endSayHTML(o)}
     ${o.chron?(o.gain?`<div class="reward">+${o.gain} CHF</div>`:""):o.blitz?`<div class="rankline"><b>Blitz · ${o.wins} victoire${o.wins>1?"s":""} sur 3</b><br><span>${o.ended?(o.gain?`Blitz terminé : +${o.gain} CHF`:"Blitz terminé, sans récompense"):o.res==="draw"?"Égalité : le match est à rejouer":`Prochain match contre une IA ${TIERS[BZ.tiers[o.wins]]}`}</span></div>`:`<div class="reward">+${o.gain} CHF</div>`}
     ${o.chron?`<div class="rankline"><b>Chronique · match ${o.step+1} sur 3</b><br><span>${o.done?`Chronique terminée${P.ch.done===1?` : titre « ${CHRON.title} » gagné`:""}`:o.res==="win"?`Prochain match : ${CHRON.steps[o.step+1].n}`:"Le match est à rejouer, avec le même deck"}${o.oath?` · ⚖ Serment ${o.oath.cross?"croisé ":""}${o.oath.kept?"tenu":"rompu"}`:""}</span></div>`:""}
     ${o.feat?`<div class="qdone">Lieu à l'honneur : +${o.feat} CHF pour ta première partie du jour.</div>`:""}

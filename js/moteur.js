@@ -16,21 +16,42 @@ const RIVALS=[
   {id:"exodus",  n:"Exodus",   mood:"allin",   fac:"primordial"},
   {id:"clara",   n:"Clara",    mood:"bluff",   fac:"desir"},
   {id:"timothee",n:"Timothée", mood:"prudent", fac:"jugement"},
-  {id:"mira",    n:"Mira",     mood:"zele",    fac:"helvara"}];
+  {id:"mira",    n:"Mira",     mood:"zele",    fac:"helvara"},
+  /* Boss de la Chronique I (dossier de Jordan, 1er décembre) : un charognard primordial attiré par la chaleur du pouvoir, incapable de régner mais prêt à tout
+     déchiqueter pour garder sa proie ; il a profité du silence de Tiamat pour faire de son siège son territoire. boss : jamais tiré au hasard (drawRival, Défi du jour). */
+  {id:"gorrak",  n:"Gorrak",   mood:"allin",   fac:"primordial", boss:true}];
 const RIVAL_MOODS=["allin","bluff","prudent","zele"];
 const RIVAL_EXODUS_MIN=3;   /* palier Élu (TIERS[3]) : Exodus n'apparaît pas avant */
 /* Phrases du joueur quand il jure (une seule affichée, tirée au hasard : purement visuel, Math.random comme gQuote ; jamais transmise à l'adversaire ; pas dans la partie guidée). Chaque phrase est traduite dans interface-en.js (exact). */
 const PLAYER_QUOTES=["« Tu n’aurais vraiment pas dû me forcer à en arriver là. »","« Merde, je t’avais prévenu. Maintenant c’est trop tard. »","« Bordel, tu crois que je vais encore te laisser le choix ? »","« Foutu destin… tu viens de te mettre en travers du mien. »","« Sacrée chance… tu aurais pu simplement te barrer. »"];
-/* Phrases du serment, par tempérament TIRÉ (une liste par tempérament : en ajouter librement ; chaque phrase doit aussi être traduite dans interface-en.js, exact) */
+/* Répliques des rivaux (dossier de Jordan, 1er décembre), par tempérament TIRÉ. Chaque phrase doit aussi être traduite dans interface-en.js (exact).
+   RIVAL_QUOTES : quand il jure son Serment ; RIVAL_CROSS : quand le joueur relève son Serment (Serment croisé) ; RIVAL_LOST : quand il perd son Serment (fin de partie). */
 const RIVAL_QUOTES={
-  bluff:["« Tu crois vraiment que ça va s’arrêter là ? »"],
-  zele:["« Merde, je te jure que tu vas regretter d’avoir mis les pieds ici. »"],
-  allin:["« Bordel, tu m’as forcé la main. Maintenant assume. »"],
-  prudent:["« Foutu hasard… tu viens de te choisir le pire ennemi possible. »"]};
+  allin:["« Tout ce que j’ai, ici et maintenant. Voyons si tu tiens le choc. »","« Pas de plan B. Ce lieu est à moi, ou on crève dessus tous les deux. »","« T’as voulu jouer ? Parfait, je mise la totale. »","« Bordel, tu m’as forcé la main. Maintenant assume. »"],
+  bluff:["« Pose tes cartes où tu veux. C’est ici que tu viens de perdre. »","« Tu regardes encore au mauvais endroit… merci pour le cadeau. »","« Si j’étais toi, j’abandonnerais ce lieu tout de suite. »","« Tu crois vraiment que ça va s’arrêter là ? »"],
+  prudent:["« J’ai déjà fait le calcul. Ce lieu ne peut plus m’échapper. »","« Un coup d’avance suffit. Je verrouille ici. »","« Trop lent. L’issue est déjà pliée. »","« Chaque erreur se paie, et tu viens de signer la tienne. »"],
+  zele:["« Ce lieu m’appartient par droit. Recule ou sois purgé. »","« Aucune pitié pour les profanes. Je ne lâcherai pas un pouce. »","« Tu oses salir cette terre ? Tu vas le payer au sang. »","« Merde, je te jure que tu vas regretter d’avoir mis les pieds ici. »"]};
+const RIVAL_CROSS={
+  allin:["« Enfin du cran ! Viens le prendre si t’es capable. »","« Tu veux te battre ici ? J’attendais que ça. »"],
+  bluff:["« Pile dans le piège. T’es vraiment trop prévisible. »","« Oh, tu mords à l’hameçon ? Adorable. »"],
+  prudent:["« Prévisible. J’avais déjà prévu ce contre. »","« Un pari risqué. Voyons si tes chiffres tiennent. »"],
+  zele:["« Tu oses me défier en face ? Hérésie pure. »","« Alors on règle ça ici. Un seul de nous en sortira debout. »"]};
+const RIVAL_LOST={
+  allin:["« Coup de chance de merde. On remet ça quand tu veux. »","« T’as survécu, c’est tout. La prochaine fois, je t’écrase. »"],
+  bluff:["« Profite bien. C’était juste une diversion de toute façon. »","« Tu crois m’avoir lu ? T’as juste eu de la veine. »"],
+  prudent:["« Anomalie notée. Ça ne se reproduira pas deux fois. »","« Un écart de calcul… profites-en, c’est le dernier. »"],
+  zele:["« Une victoire volée ! Ce lieu ne te reconnaîtra jamais. »","« Tu n’as rien prouvé. Je reviendrai finir le travail. »"]};
+/* Voix propre d'un boss (elle remplace les répliques du tempérament) : début du match, Serment, Serment relevé, défaite du boss, victoire du boss (le joueur rejoue) */
+const RIVAL_VOICE={
+  gorrak:{start:"« Le siège est chaud. Le siège est à moi. Dégage, ou je te bouffe. »",
+    swear:"« Ce morceau est mon territoire. Touche-le et je t’arrache les bras. »",
+    cross:"« Une proie qui montre les crocs… enfin de la vraie viande ! »",
+    lose:"« Non… le Trône… arraché… tu vas crever dessus comme les autres… »",
+    win:"« Trop faible pour les marches. Reviens quand t’auras plus de viande sur les os. »"}};
 const rivalOf=id=>RIVALS.find(r=>r.id===id)||null;
 /* Tirage du rival et de son tempérament : Math.random, comme l'ancien aiOath (jamais RNG : aucun effet sur le tirage partagé de la partie ni sur les replays) */
 function drawRival(tier){
-  const pool=RIVALS.filter(x=>x.id!=="exodus"||(tier||0)>=RIVAL_EXODUS_MIN);   /* Exodus : palier Élu et au-delà seulement */
+  const pool=RIVALS.filter(x=>!x.boss&&(x.id!=="exodus"||(tier||0)>=RIVAL_EXODUS_MIN));   /* un boss n'est jamais tiré */   /* Exodus : palier Élu et au-delà seulement */
   const r=pool[Math.floor(Math.random()*pool.length)];
   const others=RIVAL_MOODS.filter(m=>m!==r.mood);
   const mood=Math.random()<RIVAL_MOOD_SIG?r.mood:others[Math.floor(Math.random()*others.length)];
@@ -92,7 +113,7 @@ function aiPreconDeck(precId,t,full,noUL){
   if(deck.length<ECO.deckSize){ for(const id of pool.filter(x=>!deck.includes(x)&&!ULof(x)&&!clash(x)).sort((a,b)=>((CARDS[b].fac===pc.fac)-(CARDS[a].fac===pc.fac))||RVAL[CARDS[b].r]-RVAL[CARDS[a].r]||(a<b?-1:1))){ if(deck.length>=ECO.deckSize) break; deck.push(id); } }
   return {deck:deck.slice(0,ECO.deckSize),fac:pc.fac};
 }
-const rivalDeck=(rv,t,full,noUL)=>rv.id==="exodus"?aiPreconDeck("miser",t,full,noUL):aiDeck(t,full,noUL,rivalOf(rv.id).fac);
+const rivalDeck=(rv,t,full,noUL)=>rv.id==="exodus"||rv.id==="gorrak"?aiPreconDeck("miser",t,full,noUL):aiDeck(t,full,noUL,rivalOf(rv.id).fac);   /* Gorrak : Primordial all-in, le deck prêt « Tout miser » */
 /* Trois lieux au hasard ; le week-end, le lieu à l'honneur du jour en fait toujours partie (à une place tirée au hasard) */
 function pickLocs(){ const f=featureLoc(); let ids=shuffle(locPool()).slice(0,3); if(f&&!ids.includes(f)) ids=shuffle([f,...ids.slice(0,2)]); return ids; }
 /* Défi du jour (21 novembre) : chaque jour la même partie pour tout le monde (lieux, deck prêté parmi PRECONS, deck et rival adverses, tirage),
@@ -100,7 +121,7 @@ function pickLocs(){ const f=featureLoc(); let ids=shuffle(locPool()).slice(0,3)
 const DAILY={win:20, other:5, tier:3};
 function dailyPlan(d=today()){
   const R=mulberry(hashStr("defi|"+d)), pick=a=>a[Math.floor(R()*a.length)];
-  const mine=pick(PRECONS), foe=pick(PRECONS.filter(x=>x.id!==mine.id)), rv=RIVALS.filter(r=>r.fac===foe.fac), rival=rv.length?pick(rv):pick(RIVALS);
+  const mine=pick(PRECONS), foe=pick(PRECONS.filter(x=>x.id!==mine.id)), rv=RIVALS.filter(r=>!r.boss&&r.fac===foe.fac), rival=rv.length?pick(rv):pick(RIVALS.filter(r=>!r.boss));
   const locs=locPool().slice().sort(); for(let i=locs.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [locs[i],locs[j]]=[locs[j],locs[i]]; }
   return {d, mine:mine.id, foe:foe.id, rival:rival.id, locs:locs.slice(0,3), seed:(R()*2147483647)|0};
 }
@@ -163,13 +184,22 @@ function draw(s){ if(!S.deck[s].length||S.hand[s].length>=7) return; const c=S.d
 /* Prêter un Serment (côté "p" ou "e"). Même fonction pour la partie classée, le Blitz, la partie guidée et les duels (où elle est appelée en fin de tour, pour les deux joueurs, dans le même ordre : lockstep). */
 const OATH_CER_MS=4500;
 const gQuote=m=>{ const q=RIVAL_QUOTES[m]||[]; return q.length?q[Math.floor(Math.random()*q.length)]:null; };
+/* Réplique du rival de la partie pour un moment donné (swear, cross, lost, start, win, lose) : la voix propre du boss d'abord, sinon les listes du tempérament tiré.
+   Tirage purement visuel (Math.random, comme gQuote) : jamais transmis, aucun effet sur la partie. */
+function rivalLine(kind){
+  const r=S&&S.rival; if(!r) return null; const v=RIVAL_VOICE[r.id];
+  if(v) return v[kind]||null;
+  const L={swear:RIVAL_QUOTES,cross:RIVAL_CROSS,lost:RIVAL_LOST}[kind], q=L&&L[r.mood]||[];
+  return q.length?q[Math.floor(Math.random()*q.length)]:null; }
 function swearOath(side,li){
   const k=side==="p"?"oath":"aiOath", o=side==="p"?S.aiOath:S.oath;
   if(!S||S[k]!=null||S.turn>5||!(li>=0&&li<3)||!S.locs[li]||!S.locs[li].rev) return false;
   S[k]=li; S.oathNew={li,at:Date.now()};
   if(S.daily&&S.rec){ S.rec[side==="p"?"op":"oe"]={t:S.turn,li}; if(side==="p") dailySave(); }   /* Défi du jour : gardé pour la reprise */
   /* Cérémonie : portrait + nom (+ phrase du rival, selon son tempérament tiré), affichée OATH_CER_MS ; la phrase reste ensuite dans la barre du serment adverse */
-  if(side==="p"||S.rival){ const say=side==="e"?gQuote(S.rival.mood):(!S.tut?PLAYER_QUOTES[Math.floor(Math.random()*PLAYER_QUOTES.length)]:null); if(side==="e") S.aiOathSay=say; const cer=S.oathCer={side,li,at:Date.now(),say}, sRef=S;
+  if(side==="p"||S.rival){ const say=side==="e"?rivalLine("swear"):(!S.tut?PLAYER_QUOTES[Math.floor(Math.random()*PLAYER_QUOTES.length)]:null); if(side==="e") S.aiOathSay=say;
+    const retort=side==="p"&&S.rival&&!S.tut&&o===li?rivalLine("cross"):null; if(retort) S.aiOathSay=retort;   /* le joueur relève le Serment du rival : sa réplique */
+    const cer=S.oathCer={side,li,at:Date.now(),say,retort}, sRef=S;
     setTimeout(()=>{ if(S===sRef&&S.oathCer===cer&&typeof render==="function"&&screen==="play") render(); },OATH_CER_MS+150); }
   const n=LOCS[S.locs[li].id].name;
   log(o===li?`Serment croisé sur ${n}`:side==="p"?`Serment prêté sur ${n}`:`L'adversaire jure sur ${n}`); sfx("legend"); return true;
@@ -232,13 +262,27 @@ const rivalAv=(r,cls)=>RIVALS.includes(r)?`<span class="avatar ${cls}" style="ba
 /* Phrase du rival, gardée sous le serment adverse (c'est le seul indice sur son tempérament tiré) */
 function rivalSayHTML(){ const r=S.rival&&rivalOf(S.rival.id); if(!r||!S.aiOathSay) return "";
   return `<div class="oathsay">${rivalAv(r,"sm")}<span><b>${esc(r.n)}</b> : <i>${esc(S.aiOathSay)}</i></span></div>`; }
+/* Fin de partie : la réplique du rival. Boss de la Chronique : sa défaite (le joueur gagne) ou sa victoire (le joueur rejoue).
+   Autres rivaux : seulement s'il a perdu son Serment. Tirée une fois, gardée dans S.over.say. */
+function endSay(res){
+  const r=S&&S.rival&&rivalOf(S.rival.id); if(!r||S.mp||S.tut||S.rp) return null;
+  if(RIVAL_VOICE[r.id]){ const t=S.chron&&S.chron.boss?rivalLine(res==="win"?"lose":"win"):null; return t?{id:r.id,say:t}:null; }
+  if(S.aiOath!=null&&leader(S.aiOath)!=="e"){ const t=rivalLine("lost"); return t?{id:r.id,say:t}:null; }
+  return null; }
+function endSayHTML(o){ const r=o&&o.say&&rivalOf(o.say.id); if(!r) return "";
+  return `<div class="oathsay endsay">${rivalAv(r,"sm")}<span><b>${esc(r.n)}</b> : <i>${esc(o.say.say)}</i></span></div>`; }
 /* Cérémonie du serment : bandeau flottant (portrait + nom + phrase), repris à chaque rendu par un délai négatif tant qu'il dure */
 function oathCerHTML(){
-  const c=S.oathCer; if(!c||S.over) return ""; const age=Date.now()-c.at; if(age>=OATH_CER_MS) return "";
+  const c=S.oathCer; if(!c||S.over) return introSayHTML(); const age=Date.now()-c.at; if(age>=OATH_CER_MS) return introSayHTML();
   const foe=c.side==="e", r=foe&&S.rival&&rivalOf(S.rival.id); if(foe&&!r) return "";
+  const rr=c.retort&&S.rival&&rivalOf(S.rival.id), ret=rr?`<div class="ocr">${rivalAv(rr,"sm")}<span><b>${esc(rr.n)}</b> : <i>${esc(c.retort)}</i></span></div>`:"";
   const n=LOCS[S.locs[c.li].id].name;
   return `<div class="oathcer ${foe?"foe":"me"}" style="animation-delay:-${age}ms" role="status">${foe?rivalAv(r,"md"):avatarHTML("md")}
-    <div class="oc"><div class="ocn">${foe?esc(r.n):esc(P.name)}</div><div class="ocl">jure sur <b>${esc(n)}</b></div>${c.say?`<div class="ocq">${esc(c.say)}</div>`:""}</div></div>`; }
+    <div class="oc"><div class="ocn">${foe?esc(r.n):esc(P.name)}</div><div class="ocl">jure sur <b>${esc(n)}</b></div>${c.say?`<div class="ocq">${esc(c.say)}</div>`:""}${ret}</div></div>`; }
+/* Boss : sa phrase d'entrée, en bulle flottante au début du match (même durée que la cérémonie du serment) */
+function introSayHTML(){
+  const c=S.introSay, r=c&&S.rival&&rivalOf(S.rival.id); if(!r||S.over) return ""; const age=Date.now()-c.at; if(age>=OATH_CER_MS) return "";
+  return `<div class="oathcer foe" style="animation-delay:-${age}ms" role="status">${rivalAv(r,"md")}<div class="oc"><div class="ocn">${esc(r.n)}</div><div class="ocq">${esc(c.say)}</div></div></div>`; }
 function aiOathBar(){
   if(S.aiOath==null||S.over) return "";
   const n=LOCS[S.locs[S.aiOath].id].name;
@@ -1484,7 +1528,7 @@ function finish(){
     if(!window.__wiped||window.__sandbox){ const d=S.daily.d, y=new Date(d+"T12:00:00"); y.setDate(y.getDate()-1);
       P.dys=P.dyl===dayKey(y)?(P.dys||0)+1:1; P.dyl=d; if(res==="win") P.dyw=(P.dyw||0)+1;
       P.dy={d,res,w:rows.map(r=>r.w||""),oath:oath?(oath.kept?"kept":"broken"):"",pc:S.daily.pc}; P.chf+=gain; save(); }
-    S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain,daily:true,oath};
+    S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain,daily:true,oath,say:endSay(res)};
     endCine(S.over); endMusic(res); setTimeout(()=>sfx("coin"),700); render(); return; }
   if(S.chron){ S.locs.forEach((L,li)=>{ const a=total("p",li), b=total("e",li), w=leader(li); pt+=a; et+=b; if(w==="p") pw+=locW(li); else if(w==="e") ew+=locW(li); rows.push({n:LOCS[L.id].name,a,b,w,inv:nemInv(li),x2:locW(li)===2}); });
     const res=pw>ew?"win":ew>pw?"lose":pt>et?"win":et>pt?"lose":"draw";
@@ -1492,7 +1536,7 @@ function finish(){
     ensureQuests(); qProg("play3"); if(res==="win") qProg("win3"); qEnd(res,false); if(P.ch&&P.ch.run) fjCount(P.ch.run.deck);
     const oath=S.oath!=null?{kept:leader(S.oath)==="p",cross:S.aiOath===S.oath}:null;
     const ch=chEnd(res);
-    save(); S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain:ch.gain,chron:true,step:ch.step,done:ch.done,first:ch.first,oath};
+    save(); S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain:ch.gain,chron:true,step:ch.step,done:ch.done,first:ch.first,oath,say:endSay(res)};
     endCine(S.over); endMusic(res); if(ch.gain) setTimeout(()=>sfx("coin"),700); render(); return; }
   if(S.blitz){ S.locs.forEach((L,li)=>{ const a=total("p",li), b=total("e",li), w=leader(li); pt+=a; et+=b; if(w==="p") pw++; else if(w==="e") ew++; rows.push({n:LOCS[L.id].name,a,b,w,inv:nemInv(li)}); });
     const res=pw>ew?"win":ew>pw?"lose":pt>et?"win":et>pt?"lose":"draw"; const r=P.bz.run;
@@ -1501,7 +1545,7 @@ function finish(){
     const oth=res==="draw"?null:oathSettle(), od=oathStake("blitz",oth,res); if(r&&!r.over&&od) r.oath=(r.oath||0)+od;
     if(r&&!r.over){ if(res==="win"){ r.wins++; if(r.wins>=3) bzEndRun(); } else if(res==="lose") bzEndRun(); }
     pushHist("Blitz",res,foeLabel(),pw,ew);
-    save(); S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain:r&&r.over?r.gain:0,blitz:true,wins:r?r.wins:0,ended:!r||r.over,oath:oth?{kept:oth.kept,cross:oth.cross,d:od}:null};
+    save(); S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain:r&&r.over?r.gain:0,blitz:true,wins:r?r.wins:0,ended:!r||r.over,oath:oth?{kept:oth.kept,cross:oth.cross,d:od}:null,say:endSay(res)};
     endCine(S.over); endMusic(res); render(); return; }
   S.locs.forEach((L,li)=>{ const a=total("p",li), b=total("e",li), w=leader(li); pt+=a; et+=b; if(w==="p") pw++; else if(w==="e") ew++; rows.push({n:LOCS[L.id].name,a,b,w,inv:nemInv(li)}); });
   const res = pw>ew?"win":ew>pw?"lose":pt>et?"win":et>pt?"lose":"draw";
@@ -1530,7 +1574,7 @@ function finish(){
   P.chf+=gain+feat; pushHist("IA",res,foeLabel(),pw,ew,{gain,lv:P.lv});
   if(S.rec&&S.rec.turns.length===6&&P.hist&&P.hist[0]){ S.rec.t=P.hist[0].t; S.rec.fin=S.locs.map((L,li)=>[total("p",li),total("e",li)]); P.rps=[S.rec,...(P.rps||[])].slice(0,RPS_MAX); }   /* les 3 dernières parties contre l'IA sont rejouables */
   save(); lbPublish();
-  S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain,rk,qDone,feat};
+  S.over={res,rows,pw,ew,pt,et,tie:pw===ew,gain,rk,qDone,feat,say:endSay(res)};
   if(rk.up) setTimeout(()=>sfx("legend"),900);
   endCine(S.over); endMusic(res); setTimeout(()=>sfx("coin"),700);
   render();
