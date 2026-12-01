@@ -1486,10 +1486,11 @@ async function inPage() {
   { fresh();
     T("Rivaux : une partie contre l'IA a un rival (nom connu) et le deck de sa faction", !!S.rival && !!rivalOf(S.rival.id) && RIVAL_MOODS.includes(S.rival.mood) && S.aiFac === rivalOf(S.rival.id).fac, JSON.stringify(S.rival) + " " + S.aiFac);
     T("Rivaux : portraits propres (images/avatars/rivaux/<id>.webp, jamais dans POOL)", RIVALS.every(r => !r.av && !POOL.includes(r.id) && rivalAv(r, "sm").includes("images/avatars/rivaux/" + r.id + ".webp")), RIVALS.map(r => r.id).join(","));
-    T("Rivaux : table (Exodus allin/primordial, Clara bluff, Timothée prudent, Mira zele)", RIVALS.map(r => r.n + ":" + r.mood).join() === "Exodus:allin,Clara:bluff,Timothée:prudent,Mira:zele" && rivalOf("exodus").fac === "primordial", "");
-    const rr = RIVALS.map(r => r.id); const cnt = {}; let sig = 0; const N = 6000, oth = {};
+    T("Rivaux : table (Exodus allin/primordial, Clara bluff, Timothée prudent, Mira zele ; Gorrak, boss allin/primordial)", RIVALS.map(r => r.n + ":" + r.mood).join() === "Exodus:allin,Clara:bluff,Timothée:prudent,Mira:zele,Gorrak:allin" && rivalOf("exodus").fac === "primordial" && rivalOf("gorrak").fac === "primordial" && rivalOf("gorrak").boss === true, "");
+    const rr = RIVALS.filter(r => !r.boss).map(r => r.id); const cnt = {}; let sig = 0; const N = 6000, oth = {};
     for (let i = 0; i < N; i++) { const d = drawRival(3); cnt[d.id] = (cnt[d.id] || 0) + 1; if (d.mood === rivalOf(d.id).mood) sig++; else oth[d.mood] = (oth[d.mood] || 0) + 1; }
     T("Rivaux : les quatre rivaux sortent à peu près à parts égales", rr.every(id => cnt[id] > N * 0.21 && cnt[id] < N * 0.29), JSON.stringify(cnt));
+    T("Rivaux : Gorrak (boss) n'est jamais tiré", !cnt.gorrak, JSON.stringify(cnt));
     T("Rivaux : tempérament signature ≈ 55 % (RIVAL_MOOD_SIG)", Math.abs(sig / N - RIVAL_MOOD_SIG) < 0.03, sig / N);
     T("Rivaux : chacun des trois autres tempéraments ≈ 15 %", Math.abs((N - sig) / N - 0.45) < 0.03, (N - sig) / N);
     T("Rivaux : le tirage n'utilise pas RNG (le hasard de la partie n'est pas consommé)", (() => { RNG = mulberry(5); const a = rnd(); RNG = mulberry(5); for (let i = 0; i < 50; i++) drawRival(); return rnd() === a; })(), "");
@@ -1535,12 +1536,29 @@ async function inPage() {
     /* la phrase et la cérémonie suivent le tempérament TIRÉ, pas le signature */
     { for (const m of RIVAL_MOODS) { fresh(); S.turn = 3; S.locs.forEach(L => L.rev = true); S.rival = { id: "exodus", mood: m }; S.aiOath = null; swearOath("e", 1);
         T(`Rivaux · phrase du tempérament ${m} (même si le rival est Exodus)`, RIVAL_QUOTES[m].includes(S.aiOathSay) && S.oathCer && S.oathCer.side === "e" && S.oathCer.say === S.aiOathSay, S.aiOathSay); }
-      const q = RIVAL_QUOTES; T("Rivaux : les quatre phrases demandées", q.bluff[0] === "« Tu crois vraiment que ça va s’arrêter là ? »" && q.zele[0].startsWith("« Merde, je te jure") && q.allin[0].startsWith("« Bordel, tu m’as forcé la main.") && q.prudent[0].startsWith("« Foutu hasard…"), "");
+      const q = RIVAL_QUOTES; T("Rivaux : répliques du dossier de Jordan (4 par tempérament, 2 pour le Serment relevé et le Serment perdu)", RIVAL_MOODS.every(m => q[m].length === 4 && RIVAL_CROSS[m].length === 2 && RIVAL_LOST[m].length === 2) && q.bluff.includes("« Tu crois vraiment que ça va s’arrêter là ? »") && q.allin[0].startsWith("« Tout ce que j’ai") && !q.prudent.some(x => x.startsWith("« Foutu hasard")), "");
       fresh(); S.turn = 3; S.locs.forEach(L => L.rev = true); S.rival = { id: "clara", mood: "bluff" }; swearOath("e", 0); screen = "play"; const h = aiOathBar() + oathCerHTML(); screen = "play";
-      T("Rivaux : barre du serment adverse et cérémonie montrent le nom, le portrait et la phrase", /Clara/.test(h) && /images\/avatars\/rivaux\/clara\.webp/.test(h) && /s’arrêter là/.test(h) && /class="oathcer foe"/.test(h), h.slice(0, 120));
+      T("Rivaux : barre du serment adverse et cérémonie montrent le nom, le portrait et la phrase", /Clara/.test(h) && /images\/avatars\/rivaux\/clara\.webp/.test(h) && RIVAL_QUOTES.bluff.includes(S.aiOathSay) && h.includes(esc(S.aiOathSay)) && /class="oathcer foe"/.test(h), h.slice(0, 120));
       const my = (swearOath("p", 2), oathCerHTML()); T("Rivaux : quand le joueur jure, la cérémonie montre son propre nom et avatar", /class="oathcer me"/.test(my) && my.includes(esc(P.name)), my.slice(0, 120));
-      S.oathCer.at -= OATH_CER_MS + 10; T("Rivaux : la cérémonie disparaît après son délai, la phrase reste dans la barre", oathCerHTML() === "" && /s’arrêter là/.test(aiOathBar()), "");
-      const lg = LANG; LANG = "en"; T("Rivaux : phrases traduites en anglais", RIVAL_MOODS.every(m => RIVAL_QUOTES[m].every(x => { const t = trUI(x); return t !== x && !/[éèàç]/.test(t); })), RIVAL_MOODS.map(m => trUI(RIVAL_QUOTES[m][0])).join(" | ")); LANG = lg; }
+      S.oathCer.at -= OATH_CER_MS + 10; T("Rivaux : la cérémonie disparaît après son délai, la phrase reste dans la barre", oathCerHTML() === "" && aiOathBar().includes(esc(S.aiOathSay)), "");
+      const lg = LANG; LANG = "en"; const allQ = [...RIVAL_MOODS.flatMap(m => [...RIVAL_QUOTES[m], ...RIVAL_CROSS[m], ...RIVAL_LOST[m]]), ...Object.values(RIVAL_VOICE).flatMap(v => Object.values(v))];
+      T("Rivaux : toutes les répliques traduites en anglais (tempéraments et boss)", allQ.every(x => { const t = trUI(x); return t !== x && !/[éèàç«»]/.test(t); }), allQ.filter(x => trUI(x) === x).join(" | ")); LANG = lg; }
+    /* Serment relevé : la réplique du rival s'affiche dans la cérémonie du joueur et reste sous son Serment ; voix propre du boss */
+    { for (const [id, mood] of [["clara", "bluff"], ["gorrak", "allin"]]) { fresh(); S.turn = 3; S.locs.forEach(L => L.rev = true); S.rival = { id, mood }; swearOath("e", 1); swearOath("p", 1); screen = "play";
+        const h = oathCerHTML(), want = id === "gorrak" ? [RIVAL_VOICE.gorrak.cross] : RIVAL_CROSS.bluff;
+        T(`Rivaux · Serment relevé : réplique de ${id} dans la cérémonie et sous son Serment`, want.includes(S.oathCer.retort) && S.aiOathSay === S.oathCer.retort && /class="ocr"/.test(h) && h.includes(esc(S.oathCer.retort)), S.oathCer.retort); }
+      fresh(); S.turn = 3; S.locs.forEach(L => L.rev = true); S.rival = { id: "gorrak", mood: "allin" }; swearOath("e", 0);
+      T("Rivaux · Gorrak jure avec sa propre voix", S.aiOathSay === RIVAL_VOICE.gorrak.swear, S.aiOathSay);
+      fresh(); S.turn = 3; S.locs.forEach(L => L.rev = true); S.rival = { id: "clara", mood: "bluff" }; swearOath("p", 1); swearOath("e", 1);
+      T("Rivaux · le rival jure après le joueur sur le même lieu : pas de réplique de Serment relevé", !S.oathCer.retort && RIVAL_QUOTES.bluff.includes(S.aiOathSay), S.aiOathSay); }
+    /* Fin de partie : réplique du rival qui perd son Serment, rien s'il le tient ; boss de la Chronique : sa défaite ou sa victoire */
+    { fresh(); S.rival = { id: "mira", mood: "zele" }; S.aiOath = 0; S.board.p[0] = [Object.assign(card(plain[4], 5), { rev: true })]; S.board.e[0] = [];
+      const a = endSay("win"); T("Rivaux · fin : Serment perdu, réplique du tempérament", a && a.id === "mira" && RIVAL_LOST.zele.includes(a.say) && endSayHTML({ say: a }).includes("rivaux/mira.webp"), JSON.stringify(a));
+      S.board.p[0] = []; S.board.e[0] = [Object.assign(card(plain[4], 5), { rev: true })]; T("Rivaux · fin : Serment tenu, pas de réplique", endSay("lose") === null, "");
+      S.aiOath = null; T("Rivaux · fin : sans Serment, pas de réplique", endSay("win") === null, "");
+      S.rival = { id: "gorrak", mood: "allin" }; S.chron = { step: 2, boss: true };
+      T("Rivaux · fin : Gorrak vaincu / vainqueur", endSay("win").say === RIVAL_VOICE.gorrak.lose && endSay("lose").say === RIVAL_VOICE.gorrak.win && endSay("draw").say === RIVAL_VOICE.gorrak.win, "");
+      S.mp = { g: 1 }; T("Rivaux · fin : jamais en duel", endSay("win") === null, ""); S.mp = null; S.chron = null; }
     /* l'IA défend son serment : léger bonus pour jouer sur le lieu juré */
     { fresh(); S.turn = 2; S.locs.forEach(L => L.rev = true); S.energyE = 2; const a = card(plain[1], 2), b = card(plain[4], 2); S.hand.e = [a, b]; const at2 = oath => { S.aiOath = oath; let k = 0; for (let i = 0; i < 80; i++) k += aiPlan("e", 6).filter(x => x.li === 2).length; return k; };
       const n0 = at2(null), n1 = at2(2); T("Rivaux : l'IA tient compte de son lieu juré (bonus de placement, sur 80 essais)", n1 >= n0, n0 + " / " + n1); S.aiOath = null; }

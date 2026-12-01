@@ -163,11 +163,18 @@ function blitzHTML(){
    puis le boss sur le Trône de Tiamat, fixé au centre, qui vaut 2 lieux (Loi du Trône, voir locW dans js/moteur.js).
    Une défaite ou une égalité : le match se rejoue, sans pénalité (les handicaps entre les matchs viendront avec la Chronique 2).
    CHF à la PREMIÈRE victoire de chaque match seulement ; le titre « Conquérant du Trône » à la première Chronique terminée. Ni étoiles ni statistiques de cartes.
-   Textes, rivaux et boss provisoires : l'histoire et les portraits sont la plume de Jordan. Avant-première tant que NOUV.chronique n'est pas daté (js/langue-profil.js). */
-const CHRON={title:"Conquérant du Trône", steps:[
-  {k:"faction", rival:"mira",   tier:1, chf:30,  n:"Le rival de faction", d:"Mira défend Helvara."},
-  {k:"avantage",rival:"clara",  tier:4, chf:50,  n:"Le rival avec un avantage", d:"Clara commence avec une carte déjà en jeu."},
-  {k:"boss",    rival:"exodus", tier:5, chf:120, n:"Le boss du Trône", d:"Exodus t'attend sur le Trône de Tiamat, au centre. Loi du Trône : il vaut 2 lieux au décompte."}]};
+   Textes, rivaux et boss : dossier « Chronique I · Le Trône » de Jordan (1er décembre). Avant-première tant que NOUV.chronique n'est pas daté (js/langue-profil.js).
+   Mira : une fanatique d'Helvara, persuadée que seule sa faction est digne du Trône ; elle te juge indigne et impie.
+   Clara : une opportuniste du Désir qui a senti le vent tourner avec Gorrak et veut sa part ; elle a triché (arrivée avant toi, elle a saboté le terrain).
+   Gorrak : voir RIVALS (js/moteur.js) ; sa voix est dans RIVAL_VOICE. */
+const CHRON={title:"Conquérant du Trône",
+  intro:"Le silence de Tiamat attire les charognes. Trois matchs d'affilée avec le même deck : si tu tombes, tu recommences le combat jusqu'à reprendre le Trône.",
+  end:"La bête est tombée, le Trône redevient silencieux. Il est à toi — et ton titre s'affiche sur ton profil.",
+  law:"Même vide, le siège de Tiamat écrase tout le reste : qui tient le centre pèse double.",
+  steps:[
+  {k:"faction", rival:"mira",   tier:1, chf:30,  n:"La Zélote d'Helvara", d:"Mira te juge indigne des marches et compte bien te purger avant même que la montée commence."},
+  {k:"avantage",rival:"clara",  tier:4, chf:50,  n:"L'Embuscade", d:"Clara a triché avant même ton arrivée : elle t'attend avec une carte déjà en jeu pour te dépouiller."},
+  {k:"boss",    rival:"gorrak", tier:5, chf:120, n:"La Bête du Trône", d:"Gorrak a fait du Trône de Tiamat son nid. Loi du Trône : le centre est connu dès le départ et vaut 2 lieux au décompte."}]};
 const chOpen=()=>!!(P.tuto&&P.starter&&nouv("chronique"));
 const chRun=()=>!!(P.ch&&P.ch.run&&!P.ch.run.over);
 function chStart(){ if(!chOpen()||chRun()||!deckReady()) return;
@@ -194,6 +201,8 @@ function chGame(){ const r=P.ch&&P.ch.run; if(!r||r.over) return; const sp=CHRON
     log:[], sel:null, info:null, busy:false, over:null, chron:{step:r.step,boss}};
   if(boss) S.locs[1].rev=true;   /* le Trône est connu dès le départ */
   const rv=rivalOf(sp.rival); S.rival={id:rv.id,mood:rv.mood};   /* tempérament signature : le rival de la Chronique joue son propre rôle */
+  if(RIVAL_VOICE[rv.id]&&RIVAL_VOICE[rv.id].start){ const sRef=S; S.introSay={at:Date.now(),say:RIVAL_VOICE[rv.id].start};   /* le boss parle en entrant */
+    setTimeout(()=>{ if(S===sRef&&typeof render==="function"&&screen==="play") render(); },OATH_CER_MS+150); }
   const ai=rivalDeck(S.rival,sp.tier,false,false); S.deck.e=shuffle(ai.deck.map(mk)); S.aiFac=ai.fac; if(typeof preloadFoe==="function") preloadFoe();
   for(let i=0;i<3;i++){draw("p");draw("e");}
   if(sp.k==="avantage"){ /* la carte de coût 3 au plus la plus puissante du deck adverse est déjà en jeu, à un lieu tiré au hasard.
@@ -208,17 +217,17 @@ function chronHTML(){
   if(!chOpen()) return `<section class="sec"><h2>Chronique</h2><p>La Chronique arrive bientôt.</p><button class="ghost" data-act="go" data-to="home">Retour à l'accueil</button></section>`;
   const r=P.ch.run, live=S&&S.chron&&!S.over, at=r?r.step:-1;
   const steps=`<div class="chsteps">${CHRON.steps.map((sp,i)=>{ const rv=rivalOf(sp.rival), won=r?(r.over||i<at):false, cur=r&&!r.over&&i===at;
-    return `<div class="chstep${won?" won":""}${cur?" cur":""}">${rivalAv(rv,"sm")}<div class="cdtx"><b>${i+1}. ${sp.n}</b><span>${sp.d}</span><span class="hint">${rv.n} · ${TIERS[sp.tier]}${(P.ch.paid|0)>i?" · récompense déjà reçue":` · +${sp.chf} CHF à la première victoire`}</span></div>${won?`<span class="chok" aria-label="Gagné">✓</span>`:""}</div>`; }).join("")}</div>`;
+    return `<div class="chstep${won?" won":""}${cur?" cur":""}">${rivalAv(rv,"sm")}<div class="cdtx"><b>${i+1}. ${sp.n}</b><span>${sp.d}</span>${sp.k==="boss"?`<span class="hint"><i>${CHRON.law}</i></span>`:""}<span class="hint">${rv.n} · ${TIERS[sp.tier]}${(P.ch.paid|0)>i?" · récompense déjà reçue":` · +${sp.chf} CHF à la première victoire`}</span></div>${won?`<span class="chok" aria-label="Gagné">✓</span>`:""}</div>`; }).join("")}</div>`;
   const deck=r?r.deck:P.deck, strip=`<div class="strip">${Array.from({length:12},(_,i)=>deck[i]?thumb(deck[i],`data-act="zoom" data-id="${deck[i]}"`):`<div class="thumb empty"></div>`).join("")}</div>`;
   const title=P.ch.title?`<p class="hint">Titre gagné : <b>${CHRON.title}</b>${P.ch.done>1?` · Chronique terminée ${P.ch.done} fois`:""}</p>`:"";
   if(!r) return `<section class="sec"><h2>Chronique I · Le Trône</h2>
-    <p>Trois matchs contre l'IA avec ton deck actuel, gardé du premier au dernier match. Une défaite ne termine rien : tu rejoues le match.</p>
+    <p>${CHRON.intro}</p>
     ${steps}${title}
     <button class="play" data-act="chstart" ${deckReady()?"":"disabled"}>${deckReady()?(P.ch.done?"Rejouer la Chronique":"Commencer la Chronique"):"Il te faut un deck de 12 cartes"}</button>
     <div class="hint">Ton deck est figé pour toute la Chronique. Le titre « ${CHRON.title} » récompense la première Chronique terminée.</div>
     <section class="sec"><h2>Ton deck</h2>${strip}</section></section>`;
   if(r.over) return `<section class="sec"><h2>Chronique terminée</h2><div class="reward">${CHRON.title}</div>
-    <p>Tu as pris le Trône. Ton titre s'affiche sur ton profil.</p>${steps}
+    <p>${CHRON.end}</p>${steps}
     <button class="play" data-act="chclear">Terminer</button></section>`;
   const sp=CHRON.steps[at];
   return `<section class="sec"><h2>Match ${at+1} / 3</h2>${steps}
